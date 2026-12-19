@@ -1,0 +1,12 @@
+[package]
+name = "bagua"
+version = "0.1.0"
+edition = "2021"
+description = "Print Bagua (Eight Trigrams) symbols, names, and natural elements in the terminal"
+
+[[bin]]
+name = "bagua"
+path = "src/main.rs"
+
+[dependencies]
+getrandom = "0.3"
