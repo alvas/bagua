@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>八卦 · 周易交互典籍 | Bagua &amp; Zhouyi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="brandHome" role="button" tabindex="0">
+      <span class="brand-taiji" aria-hidden="true">☯</span>
+      <div>
+        <h1>八卦 · 周易</h1>
+        <p class="subtitle">易经六十四卦权威经传 · 交互罗盘</p>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="主导航">
+      <button class="tab active" data-view="compass">八卦罗盘</button>
+      <button class="tab" data-view="hexagrams">六十四卦</button>
+      <button class="tab" data-view="composer">合卦实验室</button>
+      <button class="tab" data-view="divine">起卦问易</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="themeToggle" class="icon-btn" title="切换宣纸/墨玉主题" aria-label="切换主题">
+        <span id="themeIcon">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. 八卦罗盘 -->
+    <section id="view-compass" class="view active">
+      <div class="view-header">
+        <div>
+          <h2>八卦交互罗盘</h2>
+          <p class="muted">点击罗盘任意一卦，查看其自然意象、五行属性与所生重卦。支持先天八卦与后天八卦切换。</p>
+        </div>
+        <div class="segmented" role="group" aria-label="八卦排布">
+          <button class="seg-btn active" data-arrangement="xiantian">先天八卦（伏羲）</button>
+          <button class="seg-btn" data-arrangement="houtian">后天八卦（文王）</button>
+        </div>
+      </div>
+
+      <div class="compass-layout">
+        <div class="compass-stage">
+          <svg id="baguaCompass" viewBox="-220 -220 440 440" class="compass-svg" role="img" aria-label="八卦罗盘"></svg>
+        </div>
+
+        <aside id="trigramDetail" class="card trigram-panel"></aside>
+      </div>
+    </section>
+
+    <!-- 2. 六十四卦 -->
+    <section id="view-hexagrams" class="view">
+      <div class="view-header">
+        <div>
+          <h2>周易六十四卦全览</h2>
+          <p class="muted">收录《周易》经文卦辞、爻辞及《十翼》之《彖传》《大象》《小象》原文。</p>
+        </div>
+        <div class="filter-bar">
+          <input id="searchInput" type="search" placeholder="搜索卦名、卦序、拼音或经文（如：自強不息、潜龙）..." />
+          <select id="upperFilter" aria-label="按上卦筛选">
+            <option value="">上卦：全部</option>
+          </select>
+          <select id="lowerFilter" aria-label="按下卦筛选">
+            <option value="">下卦：全部</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="hexagramCount" class="result-meta"></div>
+      <div id="hexagramGrid" class="hex-grid"></div>
+    </section>
+
+    <!-- 3. 合卦实验室 -->
+    <section id="view-composer" class="view">
+      <div class="view-header">
+        <div>
+          <h2>合卦实验室 · 玩转重卦</h2>
+          <p class="muted">选择上卦与下卦，或直接点击六爻切换阴阳，探索卦象变化与错综互卦。</p>
+        </div>
+      </div>
+
+      <div class="composer-layout">
+        <div class="card composer-controls">
+          <div class="control-group">
+            <label>上卦（外卦）</label>
+            <div id="upperPicker" class="trigram-picker"></div>
+          </div>
+          <div class="control-group">
+            <label>下卦（内卦）</label>
+            <div id="lowerPicker" class="trigram-picker"></div>
+          </div>
+          <div class="control-group">
+            <label>六爻交互（点击单爻翻转阴阳）</label>
+            <div id="interactiveLines" class="interactive-lines"></div>
+          </div>
+        </div>
+
+        <div id="composerResult" class="card composer-result"></div>
+      </div>
+    </section>
+
+    <!-- 4. 起卦问易 -->
+    <section id="view-divine" class="view">
+      <div class="view-header">
+        <div>
+          <h2>诚心起卦 · 铜钱筮法</h2>
+          <p class="muted">模拟传统三枚铜钱起卦（自初爻至上爻），遇老阴（⚋×）或老阳（⚊○）则生变卦。</p>
+        </div>
+      </div>
+
+      <div class="divine-stage card">
+        <div class="divine-controls">
+          <div class="coins-row" id="coinsRow" aria-live="polite">
+            <div class="coin"><span>乾</span></div>
+            <div class="coin"><span>坤</span></div>
+            <div class="coin"><span>易</span></div>
+          </div>
+          <div class="divine-buttons">
+            <button id="tossStepBtn" class="btn primary">掷钱起一爻 (<span id="tossProgress">0/6</span>)</button>
+            <button id="tossAllBtn" class="btn secondary">一键六爻成卦</button>
+            <button id="resetDivineBtn" class="btn ghost">重新起卦</button>
+          </div>
+        </div>
+
+        <div id="divineResult" class="divine-result"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 卦象详情弹窗 -->
+  <div id="hexModal" class="modal" hidden aria-modal="true" role="dialog" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-dialog card">
+      <div class="modal-toolbar">
+        <div class="modal-nav">
+          <button id="prevHexBtn" class="btn ghost small">← 上一卦</button>
+          <button id="nextHexBtn" class="btn ghost small">下一卦 →</button>
+        </div>
+        <div class="modal-nav">
+          <button id="copyHexBtn" class="btn ghost small">复制经传</button>
+          <button id="closeModalBtn" class="icon-btn" aria-label="关闭">✕</button>
+        </div>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>经典原文校自《周易》（经文、彖传、象传） · 与 <code>bagua</code> CLI 同源数据</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

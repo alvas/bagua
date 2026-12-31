@@ -162,17 +162,86 @@ fn random_hexagram_index() -> Result<usize, String> {
     Ok(hexagram_index_from_byte(random_byte[0]))
 }
 
-fn format_fortune(index: usize) -> String {
+fn format_hexagram_detail(index: usize) -> String {
     let symbol =
         char::from_u32(0x4DC0 + index as u32).expect("Yi Jing hexagram code point is valid");
     let text = &hexagram_texts::HEXAGRAM_TEXTS[index];
+    let upper = BAGUA[text.upper_trigram];
+    let lower = BAGUA[text.lower_trigram];
+    let lines_with_xiang = text
+        .lines
+        .iter()
+        .zip(text.xiaoxiang.iter())
+        .map(|(line, xiang)| format!("{line}\n  《小象》：{xiang}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+
     format!(
-        "Random number: {index}\n第{}卦  {symbol} {}\n卦辞：{}\n爻辞：\n{}",
+        "第{}卦  {symbol} {}\n卦辞：{}\n卦象：上{}下{}（{}{} · {}{}）\n《彖》曰：{}\n《大象》曰：{}\n爻辞与《小象》：\n{}",
         index + 1,
         HEXAGRAM_NAMES[index],
         text.judgment.join(" "),
-        text.lines.join("\n")
+        upper.name,
+        lower.name,
+        upper.symbol,
+        lower.symbol,
+        upper.nature,
+        lower.nature,
+        text.tuan.join(" "),
+        text.daxiang,
+        lines_with_xiang,
     )
+}
+
+fn format_fortune(index: usize) -> String {
+    format!("Random number: {index}\n{}", format_hexagram_detail(index))
+}
+
+/// Normalize simplified characters that differ from `HEXAGRAM_NAMES` for CLI lookup.
+fn find_hexagram_index(query: &str) -> Option<usize> {
+    let q = query.trim();
+    if q.is_empty() {
+        return None;
+    }
+    if let Ok(num) = q.parse::<usize>() {
+        if (1..=64).contains(&num) {
+            return Some(num - 1);
+        }
+    }
+    if let Some(ch) = q.chars().next() {
+        if q.chars().count() == 1 && (0x4DC0..=0x4DFF).contains(&(ch as u32)) {
+            return Some((ch as u32 - 0x4DC0) as usize);
+        }
+    }
+    let normalized = q
+        .replace('讼', "訟")
+        .replace('师', "師")
+        .replace('谦', "謙")
+        .replace('随', "隨")
+        .replace('蛊', "蠱")
+        .replace('临', "臨")
+        .replace('观', "觀")
+        .replace('贲', "賁")
+        .replace('剥', "剝")
+        .replace('复', "復")
+        .replace('颐', "頤")
+        .replace('过', "過")
+        .replace('离', "離")
+        .replace('恒', "恆")
+        .replace('壮', "壯")
+        .replace('晋', "晉")
+        .replace('损', "損")
+        .replace('渐', "漸")
+        .replace('归', "歸")
+        .replace('丰', "豐")
+        .replace('兑', "兌")
+        .replace('涣', "渙")
+        .replace('节', "節")
+        .replace('既', "既")
+        .replace('济', "濟");
+    HEXAGRAM_NAMES
+        .iter()
+        .position(|&name| name == q || name == normalized)
 }
 
 fn format_grid(trigrams: &[Trigram], symbols_only: bool, with_unicode: bool) -> String {
@@ -297,7 +366,8 @@ OPTIONS:
     -t, --table      Print a table of names, symbols, natural elements, and Unicode
     -u, --unicode    Print full Unicode code points (or symbol code points with -g)
     -H, --hexagrams  Print all 64 Unicode Yi Jing hexagrams and Chinese names in King Wen order
-    -F, --fortune    Randomly select a hexagram and print its Yi Jing judgment and line text
+    -F, --fortune    Randomly select a hexagram and print its full Zhouyi text and commentaries
+    -z, --zhouyi     Look up a hexagram by number (1-64), name (乾/既济), or symbol (䷀)
     -h, --help       Print help information
     -V, --version    Print version information
 
@@ -317,13 +387,15 @@ struct CliOptions {
     unicode: bool,
     hexagrams: bool,
     fortune: bool,
+    zhouyi: Option<String>,
     queries: Vec<String>,
 }
 
 fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<Option<CliOptions>, String> {
     let mut opts = CliOptions::default();
+    let mut iter = args.into_iter();
 
-    for arg in args {
+    while let Some(arg) = iter.next() {
         match arg.as_str() {
             "-h" | "--help" => {
                 print_help();
@@ -340,6 +412,12 @@ fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<Option<CliOptio
             "-u" | "--unicode" => opts.unicode = true,
             "-H" | "--hexagrams" => opts.hexagrams = true,
             "-F" | "--fortune" => opts.fortune = true,
+            "-z" | "--zhouyi" => {
+                let val = iter
+                    .next()
+                    .ok_or_else(|| format!("{arg} requires a hexagram number, name, or symbol"))?;
+                opts.zhouyi = Some(val);
+            }
             _ if arg.starts_with('-') => {
                 return Err(format!("unknown option: {arg}\nTry 'bagua --help' for more information."));
             }
@@ -354,6 +432,13 @@ fn run() -> Result<(), String> {
     let Some(opts) = parse_args(env::args().skip(1))? else {
         return Ok(());
     };
+
+    if let Some(ref z_query) = opts.zhouyi {
+        let index = find_hexagram_index(z_query)
+            .ok_or_else(|| format!("unknown Zhouyi hexagram: {z_query}"))?;
+        println!("{}", format_hexagram_detail(index));
+        return Ok(());
+    }
 
     if opts.fortune {
         if opts.grid
@@ -673,5 +758,31 @@ mod tests {
 
         assert!(hexagrams.hexagrams);
         assert!(fortune.fortune);
+    }
+
+    #[test]
+    fn every_hexagram_has_authoritative_commentaries_and_trigrams() {
+        for (idx, text) in hexagram_texts::HEXAGRAM_TEXTS.iter().enumerate() {
+            assert!(text.upper_trigram < 8, "invalid upper trigram at {idx}");
+            assert!(text.lower_trigram < 8, "invalid lower trigram at {idx}");
+            assert!(!text.tuan.is_empty(), "missing tuan at {idx}");
+            assert!(!text.daxiang.is_empty(), "missing daxiang at {idx}");
+            assert_eq!(
+                text.xiaoxiang.len(),
+                text.lines.len(),
+                "xiaoxiang count mismatch at {idx}"
+            );
+        }
+    }
+
+    #[test]
+    fn zhouyi_lookup_supports_number_names_and_symbols() {
+        assert_eq!(find_hexagram_index("1"), Some(0));
+        assert_eq!(find_hexagram_index("64"), Some(63));
+        assert_eq!(find_hexagram_index("既濟"), Some(62));
+        assert_eq!(find_hexagram_index("既济"), Some(62));
+        assert_eq!(find_hexagram_index("䷀"), Some(0));
+        assert_eq!(find_hexagram_index("0"), None);
+        assert_eq!(find_hexagram_index("65"), None);
     }
 }
