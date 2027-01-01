@@ -7,6 +7,101 @@
   const XIANTIAN_ORDER = [0, 3, 4, 6, 1, 2, 5, 7];
   // Houtian (后天八卦): Top=離(5), NE=坤(1), E=兌(7), SE=乾(0), S=坎(4), SW=艮(6), W=震(2), NW=巽(3)
   const HOUTIAN_ORDER = [5, 1, 7, 0, 4, 6, 2, 3];
+  const HEXAGRAM_PINYIN = [
+    'qián', 'kūn', 'zhūn', 'méng', 'xū', 'sòng', 'shī', 'bǐ',
+    'xiǎo xù', 'lǚ', 'tài', 'pǐ', 'tóng rén', 'dà yǒu', 'qiān', 'yù',
+    'suí', 'gǔ', 'lín', 'guān', 'shì hé', 'bì', 'bō', 'fù',
+    'wú wàng', 'dà xù', 'yí', 'dà guò', 'kǎn', 'lí', 'xián', 'héng',
+    'dùn', 'dà zhuàng', 'jìn', 'míng yí', 'jiā rén', 'kuí', 'jiǎn', 'xiè',
+    'sǔn', 'yì', 'guài', 'gòu', 'cuì', 'shēng', 'kùn', 'jǐng',
+    'gé', 'dǐng', 'zhèn', 'gèn', 'jiàn', 'guī mèi', 'fēng', 'lǚ',
+    'xùn', 'duì', 'huàn', 'jié', 'zhōng fú', 'xiǎo guò', 'jì jì', 'wèi jì',
+  ];
+  const RARE_CHARACTER_PINYIN = Object.freeze({
+    '亨': 'hēng', '貞': 'zhēn', '牝': 'pìn', '攸': 'yōu', '咎': 'jiù', '惕': 'tì',
+    '厲': 'lì', '孚': 'fú', '悔': 'huǐ', '馴': 'xùn', '綸': 'lún', '邅': 'zhān',
+    '桎': 'zhì', '梏': 'gù', '鞶': 'pán', '褫': 'chǐ', '竄': 'cuàn', '掇': 'duō',
+    '臧': 'zāng', '敺': 'qū', '懿': 'yì', '疚': 'jiù', '馮': 'píng', '遐': 'xiá',
+    '疇': 'chóu', '啕': 'táo', '遏': 'è', '尫': 'wāng', '裒': 'póu', '盍': 'hé',
+    '戠': 'zhí', '嚮': 'xiàng', '胏': 'zǐ', '皤': 'pó', '菑': 'zī', '畬': 'yú',
+    '篤': 'dǔ', '豶': 'fén', '稊': 'tí', '牖': 'yǒu', '禔': 'tí', '纆': 'mò',
+    '寘': 'zhì', '耋': 'dié', '沱': 'tuó', '蒞': 'lì', '饋': 'kuì', '坼': 'chè',
+    '宥': 'yòu', '懲': 'chéng', '頄': 'qiú', '慍': 'yùn', '莧': 'xiàn', '誥': 'gào',
+    '蹢': 'zhí', '躅': 'zhú', '覿': 'dí', '蔾': 'lí', '臲': 'niè', '卼': 'wù',
+    '瓮': 'wèng', '冽': 'liè', '飪': 'rèn', '鬯': 'chàng', '邇': 'ěr', '躋': 'jī',
+    '夤': 'yín', '閽': 'hūn', '薰': 'xūn', '刲': 'kuī', '沬': 'mèi', '咷': 'táo',
+    '逖': 'tì', '茀': 'fú', '繻': 'xū', '袽': 'rú', '暉': 'huī', '潛': 'qián',
+    '躍': 'yuè', '羣': 'qún', '括': 'kuò', '囊': 'náng', '裳': 'cháng', '桓': 'huán',
+    '漣': 'lián', '逋': 'bū', '誡': 'jiè', '茹': 'rú', '彙': 'huì', '莽': 'mǎng',
+    '墉': 'yōng', '撝': 'huī', '忒': 'tè', '盥': 'guàn', '顒': 'yóng', '屨': 'jù',
+    '戔': 'jiān', '蔑': 'miè', '洊': 'jiàn', '窞': 'dàn', '貳': 'èr', '腓': 'féi',
+    '脢': 'méi', '頰': 'jiá', '浚': 'jùn', '羝': 'dī', '蕃': 'fán', '隼': 'sǔn',
+    '曷': 'hé', '柅': 'nǐ', '隕': 'yǔn', '齎': 'jī', '洟': 'tì', '紱': 'fú',
+    '蒺': 'jí', '藟': 'lěi', '繘': 'yù', '鮒': 'fù', '渫': 'xiè', '甃': 'zhòu',
+    '餗': 'sù', '矍': 'jué', '桷': 'jué', '闃': 'qù', '戕': 'qiāng', '輹': 'fù',
+    '缶': 'fǒu', '眇': 'miǎo', '祉': 'zhǐ', '翰': 'hàn', '碩': 'shuò', '豕': 'shǐ',
+    '悖': 'bèi', '昃': 'zè', '罔': 'wǎng', '箕': 'jī', '劓': 'yì', '遄': 'chuán',
+    '臀': 'tún', '禴': 'yuè', '鉉': 'xuàn', '袂': 'mèi', '僕': 'pú', '筮': 'shì',
+    '攣': 'luán', '咥': 'dié', '跛': 'bǒ', '愬': 'sù', '翩': 'piān', '轝': 'yú',
+    '厥': 'jué', '佑': 'yòu', '冥': 'míng', '嗟': 'jiē', '拇': 'mǔ', '憧': 'chōng',
+    '藩': 'fān', '允': 'yǔn', '拯': 'zhěng', '嘻': 'xī', '汔': 'qì', '衎': 'kàn',
+    '蔀': 'bù', '瑣': 'suǒ', '卦': 'guà', '爻': 'yáo', '彖': 'tuàn',
+    '蓍': 'shī', '揲': 'shé', '扐': 'lè', '奇': 'qí', '衍': 'yǎn',
+    '乾': 'qián', '盱': 'xū', '衢': 'qú', '眈': 'dān', '鼫': 'shí',
+    '觌': 'dí', '愆': 'qiān', '繫': 'xì', '𧤊': 'shì', '渥': 'wò',
+    '澤': 'zé', '譽': 'yù', '賁': 'bì', '殷': 'yīn', '羸': 'léi',
+    '妣': 'bǐ', '昧': 'mèi', '眚': 'shěng', '荼': 'tú', '窒': 'zhì',
+    '胥': 'xū', '隍': 'huáng', '稷': 'jì', '穫': 'huò', '遯': 'dùn',
+    '嚴': 'yán', '遠': 'yuǎn', '義': 'yì', '矣': 'yǐ', '哉': 'zāi',
+    '浸': 'jìn',
+  });
+  const PINYIN_PHRASES = [
+    ['剛當位而應', ['gāng', 'dāng', 'wèi', 'ér', 'yìng']],
+    ['浸而長', ['jìn', 'ér', 'cháng']],
+    ['不惡而嚴', ['bù', 'è', 'ér', 'yán']],
+    ['用說桎梏', ['yòng', 'tuō', 'zhì', 'gù']],
+    ['車說輹', ['chē', 'tuō', 'fú']],
+    ['輿說輹', ['yú', 'tuō', 'fú']],
+    ['莫之勝說', ['mò', 'zhī', 'shèng', 'tuō']],
+    ['說而應乎乾', ['yuè', 'ér', 'yìng', 'hū', 'qián']],
+    ['巽而說行', ['xùn', 'ér', 'yuè', 'xíng']],
+    ['說而麗乎明', ['yuè', 'ér', 'lì', 'hū', 'míng']],
+    ['文明以說', ['wén', 'míng', 'yǐ', 'yuè']],
+    ['說以行險', ['yuè', 'yǐ', 'xíng', 'xiǎn']],
+    ['說以先民', ['yuè', 'yǐ', 'xiān', 'mín']],
+    ['說以犯難', ['yuè', 'yǐ', 'fàn', 'nàn']],
+    ['後說之弧', ['hòu', 'tuō', 'zhī', 'hú']],
+    ['后说之弧', ['hòu', 'tuō', 'zhī', 'hú']],
+    ['乃徐有說', ['nǎi', 'xú', 'yǒu', 'tuō']],
+    ['說而應', ['yuè', 'ér', 'yìng']],
+    ['動而說', ['dòng', 'ér', 'yuè']],
+    ['說而順', ['yuè', 'ér', 'shùn']],
+    ['止而說', ['zhǐ', 'ér', 'yuè']],
+    ['順以說', ['shùn', 'yǐ', 'yuè']],
+    ['說以利貞', ['yuè', 'yǐ', 'lì', 'zhēn']],
+    ['說以動', ['yuè', 'yǐ', 'dòng']],
+    ['說而巽', ['yuè', 'ér', 'xùn']],
+    ['說之大', ['yuè', 'zhī', 'dà']],
+    ['說也', ['yuè', 'yě']],
+    ['口說也', ['kǒu', 'shuō', 'yě']],
+    ['民說无疆', ['mín', 'yuè', 'wú', 'jiāng']],
+    ['健而說', ['jiàn', 'ér', 'yuè']],
+    ['險以說', ['xiǎn', 'yǐ', 'yuè']],
+    ['吾與爾靡之', ['wú', 'yǔ', 'ěr', 'mǐ', 'zhī']],
+    ['無平不陂', ['wú', 'píng', 'bù', 'bēi']],
+    ['无平不陂', ['wú', 'píng', 'bù', 'bēi']],
+    ['無祇悔', ['wú', 'qí', 'huǐ']],
+    ['无祇悔', ['wú', 'qí', 'huǐ']],
+    ['虎視眈眈', ['hǔ', 'shì', 'dān', 'dān']],
+    ['何天之衢', ['hé', 'tiān', 'zhī', 'qú']],
+    ['鼫鼠', ['shí', 'shǔ']],
+    ['愆期', ['qiān', 'qī']],
+    ['繫于包桑', ['xì', 'yú', 'bāo', 'sāng']],
+    ['繫於包桑', ['xì', 'yú', 'bāo', 'sāng']],
+    ['宴樂', ['yàn', 'lè']],
+    ['作樂', ['zuò', 'yuè']],
+    ['其牛𧤊', ['qí', 'niú', 'shì']],
+  ];
 
   const state = {
     arrangement: 'xiantian',
@@ -23,6 +118,55 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   // --- Utilities ---
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    })[char]);
+  }
+
+  function renderPinyinChar(char, pinyin) {
+    return `<ruby class="pinyin-char">${escapeHtml(char)}<rt>${pinyin}</rt></ruby>`;
+  }
+
+  function renderPinyinText(text) {
+    const chars = Array.from(String(text));
+    let output = '';
+    for (let index = 0; index < chars.length;) {
+      const phrase = PINYIN_PHRASES.find(([phraseText]) => {
+        const phraseChars = Array.from(phraseText);
+        return phraseChars.every((char, offset) => chars[index + offset] === char);
+      });
+      if (phrase) {
+        const phraseChars = Array.from(phrase[0]);
+        phraseChars.forEach((char, offset) => {
+          output += renderPinyinChar(char, phrase[1][offset]);
+        });
+        index += phraseChars.length;
+      } else {
+        const char = chars[index];
+        const pinyin = RARE_CHARACTER_PINYIN[char];
+        output += pinyin ? renderPinyinChar(char, pinyin) : escapeHtml(char);
+        index += 1;
+      }
+    }
+    return output;
+  }
+
+  function renderTrigramName(trigram) {
+    return `<ruby class="pinyin-char">${escapeHtml(trigram.name)}<rt>${trigram.pinyin}</rt></ruby>`;
+  }
+
+  function renderHexagramName(hexagram) {
+    const syllables = HEXAGRAM_PINYIN[hexagram.number - 1].split(' ');
+    return Array.from(hexagram.name, (char, index) =>
+      `<ruby class="pinyin-char">${escapeHtml(char)}<rt>${syllables[index]}</rt></ruby>`
+    ).join('');
+  }
+
   function trigramById(id) {
     return trigrams[id];
   }
@@ -251,7 +395,7 @@
       const wedge = svgElement('g', {
         class: `trigram-wedge${active ? ' active' : ''}`,
         tabindex: 0, role: 'button',
-        'aria-label': `${t.name}卦 ${t.nature} 五行${t.element} ${compassDirections[index]}`,
+        'aria-label': `${t.name} ${t.pinyin} 卦 ${t.nature} 五行${t.element} ${compassDirections[index]}`,
       }, wedges);
 
       svgElement('path', {
@@ -315,6 +459,12 @@
         fill: active ? 'var(--accent)' : 'var(--svg-name-sub)', dx: 3,
       }, name);
       nature.textContent = t.nature;
+      const pronunciation = svgElement('tspan', {
+        x: 0, dy: 11, 'font-size': 7.5, 'font-family': 'var(--sans)',
+        'font-weight': 500, 'letter-spacing': 0.2,
+        fill: active ? 'var(--accent)' : 'var(--svg-name-sub)',
+      }, name);
+      pronunciation.textContent = t.pinyin;
 
       const [elementX, elementY] = polarToCartesian(89, center);
       const elementLabel = svgElement('g', {
@@ -371,15 +521,15 @@
       <div class="trigram-hero">
         <div class="trigram-emblem" id="trigramEmblem"></div>
         <div>
-          <h3>${t.name}卦 <span class="trigram-pinyin">(${t.pinyin})</span></h3>
-          <p class="muted">自然意象：${t.nature} · 卦德：${t.attribute}</p>
+          <h3>${renderTrigramName(t)}卦</h3>
+          <p class="muted">自然意象：${renderPinyinText(t.nature)} · 卦德：${t.attribute === '說' ? renderPinyinChar(t.attribute, 'yuè') : renderPinyinText(t.attribute)}</p>
         </div>
       </div>
       <div class="trigram-meta-grid">
-        <div class="meta-pill"><span>五行</span><strong>${t.element}</strong></div>
-        <div class="meta-pill"><span>人伦</span><strong>${t.family}</strong></div>
-        <div class="meta-pill"><span>先天方位</span><strong>${t.direction_xiantian}</strong></div>
-        <div class="meta-pill"><span>后天方位</span><strong>${t.direction_houtian}</strong></div>
+        <div class="meta-pill"><span>五行</span><strong>${renderPinyinText(t.element)}</strong></div>
+        <div class="meta-pill"><span>人伦</span><strong>${renderPinyinText(t.family)}</strong></div>
+        <div class="meta-pill"><span>先天方位</span><strong>${renderPinyinText(t.direction_xiantian)}</strong></div>
+        <div class="meta-pill"><span>后天方位</span><strong>${renderPinyinText(t.direction_houtian)}</strong></div>
       </div>
       <section class="mini-hex-group">
         <div class="mini-hex-group-title"><span>以此为上卦（外卦）</span><span>8 重卦</span></div>
@@ -399,15 +549,15 @@
       const button = document.createElement('button');
       button.className = 'mini-hex-chip';
       button.type = 'button';
-      button.setAttribute('aria-label', `第 ${h.number} 卦 ${h.name}`);
+      button.setAttribute('aria-label', `第 ${h.number} 卦 ${h.name} ${HEXAGRAM_PINYIN[h.number - 1]}`);
       button.appendChild(createHexagramSVG(h.upper_trigram, h.lower_trigram));
       const label = document.createElement('span');
       const name = document.createElement('span');
       name.className = 'hex-chip-name';
-      name.textContent = h.name_simp;
+      name.innerHTML = renderHexagramName(h);
       const pair = document.createElement('span');
       pair.className = 'hex-chip-pair';
-      pair.textContent = `${trigramById(h.upper_trigram).nature}${trigramById(h.lower_trigram).nature}`;
+      pair.innerHTML = `${renderPinyinText(trigramById(h.upper_trigram).nature)}${renderPinyinText(trigramById(h.lower_trigram).nature)}`;
       label.append(name, pair);
       button.appendChild(label);
       button.addEventListener('click', () => openHexModal(h.number - 1));
@@ -439,8 +589,8 @@
   const hexagramCount = document.getElementById('hexagramCount');
 
   trigrams.forEach((t) => {
-    upperFilter.insertAdjacentHTML('beforeend', `<option value="${t.id}">上卦：${t.symbol} ${t.name}（${t.nature}）</option>`);
-    lowerFilter.insertAdjacentHTML('beforeend', `<option value="${t.id}">下卦：${t.symbol} ${t.name}（${t.nature}）</option>`);
+    upperFilter.insertAdjacentHTML('beforeend', `<option value="${t.id}">上卦：${t.symbol} ${t.name} ${t.pinyin}（${t.nature}）</option>`);
+    lowerFilter.insertAdjacentHTML('beforeend', `<option value="${t.id}">下卦：${t.symbol} ${t.name} ${t.pinyin}（${t.nature}）</option>`);
   });
 
   function renderHexagramsGrid() {
@@ -476,10 +626,10 @@
               ${renderYaoStack(h.bits)}
             </div>
             <div class="hex-title-row">
-              <h3>${h.name}</h3>
-              <span class="hex-sub">${up.nature}${lo.nature}${h.name} · 上${up.name}下${lo.name}</span>
+              <h3>${renderHexagramName(h)}</h3>
+              <span class="hex-sub">${renderPinyinText(up.nature)}${renderPinyinText(lo.nature)} · 上${renderTrigramName(up)}下${renderTrigramName(lo)}</span>
             </div>
-            <p class="hex-daxiang-preview">${h.daxiang}</p>
+            <p class="hex-daxiang-preview">${renderPinyinText(h.daxiang)}</p>
           </article>
         `;
       })
@@ -515,12 +665,12 @@
 
     upperPicker.innerHTML = trigrams
       .map(
-        (t) => `<button class="pick-btn${t.id === upperTri.id ? ' active' : ''}" data-id="${t.id}"><span>${t.symbol}</span><span>${t.name}${t.nature}</span></button>`
+        (t) => `<button class="pick-btn${t.id === upperTri.id ? ' active' : ''}" data-id="${t.id}"><span>${t.symbol}</span><span>${renderTrigramName(t)}${renderPinyinText(t.nature)}</span></button>`
       )
       .join('');
     lowerPicker.innerHTML = trigrams
       .map(
-        (t) => `<button class="pick-btn${t.id === lowerTri.id ? ' active' : ''}" data-id="${t.id}"><span>${t.symbol}</span><span>${t.name}${t.nature}</span></button>`
+        (t) => `<button class="pick-btn${t.id === lowerTri.id ? ' active' : ''}" data-id="${t.id}"><span>${t.symbol}</span><span>${renderTrigramName(t)}${renderPinyinText(t.nature)}</span></button>`
       )
       .join('');
 
@@ -544,7 +694,7 @@
       .map(
         (b, i) => `
           <button class="line-toggle-btn" data-line="${i}">
-            <span>${yaoNames[i]}（${b === 1 ? '阳爻 ⚊' : '阴爻 ⚋'}）</span>
+            <span>${renderPinyinText(yaoNames[i])}（${b === 1 ? '阳爻 ⚊' : '阴爻 ⚋'}）</span>
             <span style="width:70px;">${renderYaoStack([b])}</span>
           </button>
         `
@@ -577,26 +727,26 @@
         ${renderYaoStack(hex.bits, { large: true })}
         <div class="reading-title">
           <div class="hex-num">第 ${hex.number} 卦 · ${hex.symbol}</div>
-          <h2>${hex.name}（上${upperTri.name}下${lowerTri.name}）</h2>
-          <p class="muted">${upperTri.nature}${lowerTri.nature}${hex.name}</p>
+          <h2>${renderHexagramName(hex)}（上${renderTrigramName(upperTri)}下${renderTrigramName(lowerTri)}）</h2>
+          <p class="muted">${renderPinyinText(upperTri.nature)}${renderPinyinText(lowerTri.nature)}${renderHexagramName(hex)}</p>
         </div>
       </div>
       <div class="classic-block">
         <div class="classic-label">卦辞</div>
-        <p class="classic-text">${hex.judgment.join(' ')}</p>
+        <p class="classic-text">${renderPinyinText(hex.judgment.join(' '))}</p>
       </div>
       <div class="classic-block">
         <div class="classic-label">《大象》曰</div>
-        <p class="classic-text">${hex.daxiang}</p>
+        <p class="classic-text">${renderPinyinText(hex.daxiang)}</p>
       </div>
       <div class="classic-block">
-        <div class="classic-label">《彖》曰</div>
-        <p class="classic-text">${hex.tuan.join(' ')}</p>
+        <div class="classic-label">${renderPinyinText('《彖》曰')}</div>
+        <p class="classic-text">${renderPinyinText(hex.tuan.join(' '))}</p>
       </div>
       <div class="relation-chips">
-        <button class="mini-hex-chip" data-jump-bits="${cuo.bits.join(',')}">错卦：${cuo.symbol} ${cuo.name}</button>
-        <button class="mini-hex-chip" data-jump-bits="${zong.bits.join(',')}">综卦：${zong.symbol} ${zong.name}</button>
-        <button class="mini-hex-chip" data-jump-bits="${hu.bits.join(',')}">互卦：${hu.symbol} ${hu.name}</button>
+        <button class="mini-hex-chip" data-jump-bits="${cuo.bits.join(',')}">错卦：${cuo.symbol} ${renderHexagramName(cuo)}</button>
+        <button class="mini-hex-chip" data-jump-bits="${zong.bits.join(',')}">综卦：${zong.symbol} ${renderHexagramName(zong)}</button>
+        <button class="mini-hex-chip" data-jump-bits="${hu.bits.join(',')}">互卦：${hu.symbol} ${renderHexagramName(hu)}</button>
         <button class="btn primary small" id="openComposedModal">查看完整爻辞与小象 →</button>
       </div>
     `;
@@ -727,15 +877,15 @@
     renderYarrowVisual(state.yarrowLastChange);
 
     if (state.divineLines.length === 6) {
-      yarrowStatus.textContent = '十八变已毕，六爻成卦。可查看本卦、动爻与之卦。';
+      yarrowStatus.innerHTML = renderPinyinText('十八变已毕，六爻成卦。可查看本卦、动爻与之卦。');
     } else if (state.yarrowChanges.length > 0) {
       const change = state.yarrowLastChange;
-      yarrowStatus.textContent = `第${state.divineLines.length + 1}爻 · 第${state.yarrowChanges.length}变：分二为左${change.leftCount}策、右${change.rightCount}策；挂一；左扐${change.leftRemainder}策、右扐${change.rightRemainder}策，去${change.removed}策，余${change.remaining}策。`;
+      yarrowStatus.innerHTML = renderPinyinText(`第${state.divineLines.length + 1}爻 · 第${state.yarrowChanges.length}变：分二为左${change.leftCount}策、右${change.rightCount}策；挂一；左扐${change.leftRemainder}策、右扐${change.rightRemainder}策，去${change.removed}策，余${change.remaining}策。`);
     } else if (state.yarrowLastLine) {
       const removals = state.yarrowLastLine.changes.map((change) => change.removed).join('、');
-      yarrowStatus.textContent = `第${state.divineLines.length}爻三变成${yarrowLineNames[state.yarrowLastLine.val]}（${state.yarrowLastLine.val}）；三变各去${removals}策，余策归整为四十九，继续演下一爻。`;
+      yarrowStatus.innerHTML = renderPinyinText(`第${state.divineLines.length}爻三变成${yarrowLineNames[state.yarrowLastLine.val]}（${state.yarrowLastLine.val}）；三变各去${removals}策，余策归整为四十九，继续演下一爻。`);
     } else {
-      yarrowStatus.textContent = '静心默念所问之事，点击下方按钮开始分蓍。';
+      yarrowStatus.innerHTML = renderPinyinText('静心默念所问之事，点击下方按钮开始分蓍。');
     }
   }
 
@@ -747,7 +897,7 @@
 
     const lineDesc = state.divineLines
       .map((l, i) => {
-        return `<span class="meta-pill"><span>第${i + 1}爻</span>${yarrowLineNames[l.val]}</span>`;
+        return `<span class="meta-pill"><span>${renderPinyinText(`第${i + 1}爻`)}</span>${yarrowLineNames[l.val]}</span>`;
       })
       .join(' ');
 
@@ -783,12 +933,12 @@
             ${renderYaoStack(baseBits, { large: true, changingMask })}
             <div class="reading-title">
               <div class="hex-num">第 ${baseHex.number} 卦 · ${baseHex.symbol}</div>
-              <h2>${baseHex.name}</h2>
+              <h2>${renderHexagramName(baseHex)}</h2>
             </div>
           </div>
-          <p class="classic-text"><strong>卦辞：</strong>${baseHex.judgment.join(' ')}</p>
-          <p class="classic-text" style="margin-top:0.5rem;"><strong>《大象》：</strong>${baseHex.daxiang}</p>
-          ${hasChanging ? `<div style="margin-top:0.75rem;"><strong style="color:var(--accent);">动爻：</strong>${changingMask.map((c, i) => (c ? `<div class="yao-line-text" style="margin-top:0.35rem;">${baseHex.lines[i]}</div><div class="yao-xiang-text">${baseHex.xiaoxiang[i]}</div>` : '')).join('')}</div>` : ''}
+          <p class="classic-text"><strong>卦辞：</strong>${renderPinyinText(baseHex.judgment.join(' '))}</p>
+          <p class="classic-text" style="margin-top:0.5rem;"><strong>《大象》：</strong>${renderPinyinText(baseHex.daxiang)}</p>
+          ${hasChanging ? `<div style="margin-top:0.75rem;"><strong style="color:var(--accent);">动爻：</strong>${changingMask.map((c, i) => (c ? `<div class="yao-line-text" style="margin-top:0.35rem;">${renderPinyinText(baseHex.lines[i])}</div><div class="yao-xiang-text">${renderPinyinText(baseHex.xiaoxiang[i])}</div>` : '')).join('')}</div>` : ''}
           <button class="btn secondary small" style="margin-top:1rem;" data-open-hex="${baseHex.number - 1}">查看本卦全文</button>
         </div>
 
@@ -799,11 +949,11 @@
               ${renderYaoStack(changedBits, { large: true })}
               <div class="reading-title">
                 <div class="hex-num">第 ${changedHex.number} 卦 · ${changedHex.symbol}</div>
-                <h2>${changedHex.name}</h2>
+                <h2>${renderHexagramName(changedHex)}</h2>
               </div>
             </div>
-            <p class="classic-text"><strong>卦辞：</strong>${changedHex.judgment.join(' ')}</p>
-            <p class="classic-text" style="margin-top:0.5rem;"><strong>《大象》：</strong>${changedHex.daxiang}</p>
+            <p class="classic-text"><strong>卦辞：</strong>${renderPinyinText(changedHex.judgment.join(' '))}</p>
+            <p class="classic-text" style="margin-top:0.5rem;"><strong>《大象》：</strong>${renderPinyinText(changedHex.daxiang)}</p>
             <button class="btn secondary small" style="margin-top:1rem;" data-open-hex="${changedHex.number - 1}">查看变卦全文</button>
           </div>
         ` : ''}
@@ -858,34 +1008,34 @@
         ${renderYaoStack(h.bits, { large: true })}
         <div class="reading-title">
           <div class="hex-num">周易第 ${h.number} 卦 · ${h.symbol}</div>
-          <h2 id="modalTitle">${h.name}</h2>
-          <p class="muted">上${up.name}（${up.nature}）下${lo.name}（${lo.nature}） · ${up.symbol}${lo.symbol}</p>
+          <h2 id="modalTitle">${renderHexagramName(h)}</h2>
+          <p class="muted">上${renderTrigramName(up)}（${renderPinyinText(up.nature)}）下${renderTrigramName(lo)}（${renderPinyinText(lo.nature)}） · ${up.symbol}${lo.symbol}</p>
         </div>
       </div>
 
       <div class="classic-block">
         <div class="classic-label">卦辞（经文）</div>
-        <p class="classic-text">${h.judgment.join(' ')}</p>
+        <p class="classic-text">${renderPinyinText(h.judgment.join(' '))}</p>
       </div>
 
       <div class="classic-block">
-        <div class="classic-label">《彖》曰</div>
-        <p class="classic-text">${h.tuan.join(' ')}</p>
+        <div class="classic-label">${renderPinyinText('《彖》曰')}</div>
+        <p class="classic-text">${renderPinyinText(h.tuan.join(' '))}</p>
       </div>
 
       <div class="classic-block">
         <div class="classic-label">《大象》曰</div>
-        <p class="classic-text">${h.daxiang}</p>
+        <p class="classic-text">${renderPinyinText(h.daxiang)}</p>
       </div>
 
       <div style="margin-top:1.25rem;">
-        <div class="classic-label" style="margin-bottom:0.5rem;">爻辞与《小象》</div>
+        <div class="classic-label" style="margin-bottom:0.5rem;">${renderPinyinText('爻辞与《小象》')}</div>
         ${h.lines
           .map(
             (line, i) => `
               <div class="yao-item">
-                <div class="yao-line-text">${line}</div>
-                <div class="yao-xiang-text">《小象》：${h.xiaoxiang[i]}</div>
+                <div class="yao-line-text">${renderPinyinText(line)}</div>
+                <div class="yao-xiang-text">《小象》：${renderPinyinText(h.xiaoxiang[i])}</div>
               </div>
             `
           )

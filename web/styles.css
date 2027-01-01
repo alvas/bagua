@@ -693,6 +693,18 @@ body {
   font-weight: 500;
 }
 
+.pinyin-char {
+  ruby-position: over;
+}
+
+.pinyin-char rt {
+  color: var(--accent);
+  font-family: var(--sans);
+  font-size: 0.52em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 .yarrow-pronunciation {
   margin: -10px 0 16px;
   color: var(--accent);
