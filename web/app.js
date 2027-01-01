@@ -5,6 +5,7 @@
   // Clockwise from top (12 o'clock):
   // Xiantian (先天八卦): Top=乾(0), NE=巽(3), E=坎(4), SE=艮(6), S=坤(1), SW=震(2), W=離(5), NW=兌(7)
   const XIANTIAN_ORDER = [0, 3, 4, 6, 1, 2, 5, 7];
+  const HEXAGRAM_MATRIX_ORDER = [0, 7, 5, 2, 3, 4, 6, 1];
   // Houtian (后天八卦): Top=離(5), NE=坤(1), E=兌(7), SE=乾(0), S=坎(4), SW=艮(6), W=震(2), NW=巽(3)
   const HOUTIAN_ORDER = [5, 1, 7, 0, 4, 6, 2, 3];
   const HEXAGRAM_PINYIN = [
@@ -584,7 +585,9 @@
   const searchInput = document.getElementById('searchInput');
   const upperFilter = document.getElementById('upperFilter');
   const lowerFilter = document.getElementById('lowerFilter');
-  const hexagramGrid = document.getElementById('hexagramGrid');
+  const hexagramRing = document.getElementById('hexagramRing');
+  const hexagramMatrix = document.getElementById('hexagramMatrix');
+  const hexagramPreview = document.getElementById('hexagramPreview');
   const hexagramCount = document.getElementById('hexagramCount');
 
   trigrams.forEach((t) => {
@@ -613,34 +616,138 @@
       );
     });
 
-    hexagramCount.textContent = `共显示 ${filtered.length} / 64 卦`;
-    hexagramGrid.innerHTML = filtered
-      .map((h) => {
-        const up = trigramById(h.upper_trigram);
-        const lo = trigramById(h.lower_trigram);
-        return `
-          <article class="card hex-card" data-hex="${h.number - 1}" tabindex="0">
-            <div class="hex-card-top">
-              <span class="hex-num">第 ${h.number} 卦 · ${h.symbol}</span>
-              ${renderYaoStack(h.bits)}
-            </div>
-            <div class="hex-title-row">
-              <h3>${renderHexagramName(h)}</h3>
-              <span class="hex-sub">${renderPinyinText(up.nature)}${renderPinyinText(lo.nature)} · 上${renderTrigramName(up)}下${renderTrigramName(lo)}</span>
-            </div>
-            <p class="hex-daxiang-preview">${renderPinyinText(h.daxiang)}</p>
-          </article>
-        `;
-      })
-      .join('');
+    const matches = new Set(filtered.map((h) => h.number - 1));
+    const matchByTrigrams = new Map(
+      hexagrams.map((h) => [`${h.upper_trigram}:${h.lower_trigram}`, h])
+    );
+    hexagramCount.textContent = `共显示 ${filtered.length} / 64 卦 · 朱砂标记八纯卦`;
+    hexagramPreview.hidden = true;
+    hexagramRing.replaceChildren();
+    hexagramMatrix.replaceChildren();
 
-    hexagramGrid.querySelectorAll('.hex-card').forEach((card) => {
-      const open = () => openHexModal(Number(card.dataset.hex));
-      card.addEventListener('click', open);
-      card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          open();
+    svgElement('circle', {
+      cx: 450, cy: 450, r: 390, fill: 'none',
+      stroke: 'var(--border)', 'stroke-width': 1,
+    }, hexagramRing);
+    svgElement('circle', {
+      cx: 450, cy: 450, r: 405, fill: 'none',
+      stroke: 'var(--border-strong)', 'stroke-width': 1.2,
+    }, hexagramRing);
+
+    const bindPreview = (element, index) => {
+      const reveal = () => {
+        const h = hexagrams[index];
+        const upper = trigramById(h.upper_trigram);
+        const lower = trigramById(h.lower_trigram);
+        hexagramPreview.innerHTML = `
+          <div class="hexagram-preview-header">
+            <div>
+              <span class="hex-num">第 ${h.number} 卦 · ${h.symbol}</span>
+              <h3>${renderHexagramName(h)}</h3>
+            </div>
+            ${renderYaoStack(h.bits)}
+          </div>
+          <p class="hexagram-preview-trigrams">上${renderTrigramName(upper)}（${renderPinyinText(upper.nature)}）下${renderTrigramName(lower)}（${renderPinyinText(lower.nature)}）</p>
+          <p class="hexagram-preview-judgment"><strong>卦辞</strong>${renderPinyinText(h.judgment.join(' '))}</p>
+          <span class="hexagram-preview-hint">点击卦象查看全文</span>
+        `;
+        hexagramPreview.hidden = false;
+      };
+      const dismiss = () => {
+        if (!element.matches(':hover, :focus')) hexagramPreview.hidden = true;
+      };
+      element.setAttribute('aria-describedby', 'hexagramPreview');
+      element.addEventListener('mouseenter', reveal);
+      element.addEventListener('mouseleave', dismiss);
+      element.addEventListener('focus', reveal);
+      element.addEventListener('blur', dismiss);
+    };
+
+    hexagrams.forEach((h, index) => {
+      const isMatch = matches.has(index);
+      const pure = h.upper_trigram === h.lower_trigram;
+      const angle = (index * 360) / hexagrams.length;
+      const entry = svgElement('g', {
+        class: `hexagram-ring-entry${pure ? ' pure' : ''}${isMatch ? '' : ' hexagram-filtered-out'}`,
+        transform: `translate(450 450) rotate(${angle})`,
+        tabindex: isMatch ? 0 : -1,
+        role: 'button',
+        'aria-label': `第 ${h.number} 卦 ${h.name}${isMatch ? '' : '（不符合当前筛选）'}`,
+        'aria-disabled': !isMatch,
+        'aria-hidden': !isMatch,
+        'data-hex': index,
+      }, hexagramRing);
+      const symbol = svgElement('g', { transform: 'translate(0 -355)' }, entry);
+      svgElement('circle', { class: 'hexagram-ring-hit', cx: 0, cy: 0, r: 17 }, symbol);
+
+      h.bits.forEach((isYang, lineIndex) => {
+        const y = 12 - lineIndex * 4.8;
+        const segments = isYang ? [[-9, 18]] : [[-9, 7.2], [1.8, 7.2]];
+        segments.forEach(([x, width]) => {
+          svgElement('rect', {
+            class: 'hexagram-ring-line',
+            x, y: y - 1, width, height: 2, rx: 0.8,
+          }, symbol);
+        });
+      });
+
+      const flip = angle > 90 && angle < 270 ? 180 : 0;
+      const label = svgElement('text', {
+        class: 'hexagram-ring-name',
+        x: 0, y: -423,
+        transform: `rotate(${flip} 0 -423)`,
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, entry);
+      label.textContent = h.name;
+
+      if (isMatch) {
+        bindPreview(entry, index);
+        entry.addEventListener('click', () => openHexModal(index));
+        entry.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openHexModal(index);
+          }
+        });
+      }
+    });
+
+    HEXAGRAM_MATRIX_ORDER.forEach((upperId) => {
+      HEXAGRAM_MATRIX_ORDER.forEach((lowerId) => {
+        const h = matchByTrigrams.get(`${upperId}:${lowerId}`);
+        if (!h) return;
+
+        const index = h.number - 1;
+        const isMatch = matches.has(index);
+        const pure = upperId === lowerId;
+        const upper = trigramById(upperId);
+        const lower = trigramById(lowerId);
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = `hexagram-cell${pure ? ' pure' : ''}${isMatch ? '' : ' hexagram-filtered-out'}`;
+        cell.dataset.hex = String(index);
+        cell.setAttribute('aria-label', `第 ${h.number} 卦 ${h.name}，上${upper.name}下${lower.name}`);
+        if (!isMatch) {
+          cell.tabIndex = -1;
+          cell.setAttribute('aria-disabled', 'true');
+          cell.setAttribute('aria-hidden', 'true');
+        }
+
+        const number = document.createElement('span');
+        number.className = 'hexagram-cell-number';
+        number.textContent = String(h.number).padStart(2, '0');
+        const symbol = createHexagramSVG(upperId, lowerId);
+        symbol.classList.add('hexagram-cell-symbol');
+        const name = document.createElement('span');
+        name.className = 'hexagram-cell-name';
+        name.textContent = h.name;
+        cell.append(number, symbol, name);
+        hexagramMatrix.appendChild(cell);
+
+        if (isMatch) {
+          bindPreview(cell, index);
+          cell.addEventListener('click', () => openHexModal(index));
         }
       });
     });
@@ -781,7 +888,12 @@
 
   function renderDivineResult() {
     if (state.divineLines.length === 0 && state.yarrowChanges.length === 0) {
-      divineResult.innerHTML = `<p class="muted" style="text-align:center;">依古法三变成一爻，演满十八变即可得到完整卦象。</p>`;
+      divineResult.innerHTML = `
+        <div class="divine-empty">
+          <strong>卦象将在此呈现</strong>
+          <p class="muted">完成十八变后，显示本卦、动爻与之卦。</p>
+        </div>
+      `;
       return;
     }
 
@@ -888,6 +1000,7 @@
   const copyHexBtn = document.getElementById('copyHexBtn');
 
   function openHexModal(index) {
+    hexagramPreview.hidden = true;
     state.modalHexIndex = (index + 64) % 64;
     const h = hexagrams[state.modalHexIndex];
     const up = trigramById(h.upper_trigram);

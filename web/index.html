@@ -25,33 +25,15 @@
     <div class="topbar-actions">
       <div class="segmented palette-controls" role="group" aria-label="配色主题">
         <button class="seg-btn palette-btn active" data-theme-choice="light" aria-pressed="true">
-          <svg class="palette-taiji" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" fill="var(--swatch-taiji-light)"/>
-            <path d="M12 2a10 10 0 0 1 0 20 5 5 0 0 1 0-10 5 5 0 0 0 0-10Z" fill="var(--swatch-taiji-dark)"/>
-            <circle cx="12" cy="7" r="1.4" fill="var(--swatch-taiji-dark)"/>
-            <circle cx="12" cy="17" r="1.4" fill="var(--swatch-taiji-light)"/>
-            <circle cx="12" cy="12" r="10" fill="none" stroke="var(--swatch-ring)" stroke-width="1"/>
-          </svg>
+          <span class="palette-swatch" aria-hidden="true"></span>
           <span>宣纸朱砂</span>
         </button>
         <button class="seg-btn palette-btn" data-theme-choice="ink" aria-pressed="false">
-          <svg class="palette-taiji" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" fill="var(--swatch-taiji-light)"/>
-            <path d="M12 2a10 10 0 0 1 0 20 5 5 0 0 1 0-10 5 5 0 0 0 0-10Z" fill="var(--swatch-taiji-dark)"/>
-            <circle cx="12" cy="7" r="1.4" fill="var(--swatch-taiji-dark)"/>
-            <circle cx="12" cy="17" r="1.4" fill="var(--swatch-taiji-light)"/>
-            <circle cx="12" cy="12" r="10" fill="none" stroke="var(--swatch-ring)" stroke-width="1"/>
-          </svg>
+          <span class="palette-swatch" aria-hidden="true"></span>
           <span>松烟青铜</span>
         </button>
         <button class="seg-btn palette-btn" data-theme-choice="dark" aria-pressed="false">
-          <svg class="palette-taiji" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" fill="var(--swatch-taiji-light)"/>
-            <path d="M12 2a10 10 0 0 1 0 20 5 5 0 0 1 0-10 5 5 0 0 0 0-10Z" fill="var(--swatch-taiji-dark)"/>
-            <circle cx="12" cy="7" r="1.4" fill="var(--swatch-taiji-dark)"/>
-            <circle cx="12" cy="17" r="1.4" fill="var(--swatch-taiji-light)"/>
-            <circle cx="12" cy="12" r="10" fill="none" stroke="var(--swatch-ring)" stroke-width="1"/>
-          </svg>
+          <span class="palette-swatch" aria-hidden="true"></span>
           <span>墨玉金漆</span>
         </button>
       </div>
@@ -107,7 +89,14 @@
       </div>
 
       <div id="hexagramCount" class="result-meta"></div>
-      <div id="hexagramGrid" class="hex-grid"></div>
+      <div id="hexagramGrid" class="hexagram-wheel">
+        <svg id="hexagramRing" class="hexagram-ring" viewBox="0 0 900 900" role="group" aria-label="依文王卦序排列的六十四卦圆环"></svg>
+        <div class="hexagram-center">
+          <p class="hexagram-matrix-caption">伏羲先天序 · 行为上卦，列为下卦</p>
+          <div id="hexagramMatrix" class="hexagram-matrix" role="group" aria-label="按上下卦排列的六十四卦"></div>
+        </div>
+        <div id="hexagramPreview" class="hexagram-preview card" role="tooltip" hidden></div>
+      </div>
     </section>
 
     <!-- 3. 起卦问易 -->
@@ -115,37 +104,35 @@
       <div class="view-header">
         <div>
           <h2>诚心起卦 · 大<ruby>衍<rt>yǎn</rt></ruby><ruby>蓍<rt>shī</rt></ruby>法</h2>
-          <p class="muted">以蓍草依次演十八变成卦，保留老阴、老阳为动爻，推演本卦与之卦。</p>
+          <p class="muted">三变成一爻，六爻成卦；可逐变演算，也可一键完成。</p>
         </div>
       </div>
 
       <div class="divine-stage card">
-        <div class="yarrow-layout">
-          <aside class="yarrow-classic">
-            <div class="yarrow-seal" aria-hidden="true">蓍</div>
-            <p class="yarrow-eyebrow">周易 · <ruby>系<rt>xì</rt></ruby>辞上传</p>
-            <h3>大<ruby>衍<rt>yǎn</rt></ruby>之数五十<br />其用四十有九</h3>
-            <p class="yarrow-quote">“分而为二以象两，挂一以象三，<ruby>揲<rt>shé</rt></ruby>之以四以象四时，归<ruby>奇<rt>qí</rt></ruby>于<ruby>扐<rt>lè</rt></ruby>以象闰。”</p>
-            <p class="yarrow-pronunciation">衍 yǎn · 蓍 shī · 揲 shé · 奇 qí · 扐 lè · 筮 shì</p>
-            <p class="yarrow-note">龟甲占卜另属龟卜；此处依《系辞》以<ruby>蓍<rt>shī</rt></ruby>草<ruby>筮<rt>shì</rt></ruby>《周易》。</p>
-            <ol class="yarrow-steps">
-              <li><span>起<ruby>蓍<rt>shī</rt></ruby></span><strong>五十置一 · 用四十九</strong></li>
-              <li><span>一<ruby>爻<rt>yáo</rt></ruby></span><strong>三变</strong></li>
-              <li><span>一卦</span><strong>十八变</strong></li>
-              <li><span>成数</span><strong>6 · 7 · 8 · 9</strong></li>
-            </ol>
-            <a class="yarrow-source" href="https://zh.wikisource.org/wiki/易傳/繫辭上" target="_blank" rel="noreferrer">查看《<ruby>系<rt>xì</rt></ruby>辞上传》原文 ↗</a>
+        <div class="yarrow-method-strip">
+          <div class="yarrow-seal" aria-hidden="true">蓍</div>
+          <div class="yarrow-method-heading">
+            <span>大衍蓍法</span>
+            <strong>五十置一 · 以四十九策演卦</strong>
           </div>
+          <ol class="yarrow-steps">
+            <li><span>起蓍</span><strong>用四十九策</strong></li>
+            <li><span>一爻</span><strong>三变成爻</strong></li>
+            <li><span>全卦</span><strong>六爻成卦</strong></li>
+            <li><span>成数</span><strong>六、七、八、九</strong></li>
+          </ol>
+        </div>
 
-          <div class="yarrow-workbench">
-            <div class="yarrow-vessel">
-              <svg id="yarrowVisual" viewBox="0 0 480 190" role="img" aria-label="四十九根蓍策分成两束"></svg>
-              <div class="yarrow-counts">
-                <div><span>余策</span><strong id="yarrowCount">49</strong></div>
-                <div><span>本爻进度</span><strong id="yarrowChangeCount">0 / 3 变</strong></div>
-                <div><span>全卦进度</span><strong id="tossProgress">0 / 18 变</strong></div>
-              </div>
+        <div class="yarrow-layout">
+          <div class="yarrow-vessel">
+            <svg id="yarrowVisual" viewBox="0 0 480 190" role="img" aria-label="四十九根蓍策分成两束"></svg>
+            <div class="yarrow-counts">
+              <div><span>余策</span><strong id="yarrowCount">49</strong></div>
+              <div><span>本爻进度</span><strong id="yarrowChangeCount">0 / 3 变</strong></div>
+              <div><span>全卦进度</span><strong id="tossProgress">0 / 18 变</strong></div>
             </div>
+          </div>
+          <div class="yarrow-controls">
             <p id="yarrowStatus" class="yarrow-status" aria-live="polite">静心默念所问之事，点击下方按钮开始分蓍。</p>
             <div class="divine-buttons">
               <button id="tossStepBtn" class="btn primary">演下一变</button>
@@ -154,6 +141,18 @@
             </div>
           </div>
         </div>
+
+        <details class="yarrow-method-notes">
+          <summary>蓍法说明与《系辞》原文</summary>
+          <div class="yarrow-method-content">
+            <p class="yarrow-quote">“分而为二以象两，挂一以象三，<ruby>揲<rt>shé</rt></ruby>之以四以象四时，归<ruby>奇<rt>qí</rt></ruby>于<ruby>扐<rt>lè</rt></ruby>以象闰。”</p>
+            <div>
+              <p class="yarrow-pronunciation">衍 yǎn · 蓍 shī · 揲 shé · 奇 qí · 扐 lè · 筮 shì</p>
+              <p class="yarrow-note">龟甲占卜另属龟卜；此处依《系辞》以<ruby>蓍<rt>shī</rt></ruby>草<ruby>筮<rt>shì</rt></ruby>《周易》。</p>
+              <a class="yarrow-source" href="https://zh.wikisource.org/wiki/易傳/繫辭上" target="_blank" rel="noreferrer">查看《系辞上传》原文 ↗</a>
+            </div>
+          </div>
+        </details>
 
         <div id="divineResult" class="divine-result" aria-live="polite"></div>
       </div>

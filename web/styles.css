@@ -271,6 +271,10 @@ body {
   margin-bottom: 1.5rem;
 }
 
+#view-divine .view-header {
+  margin-bottom: 0.9rem;
+}
+
 .view-header h2 {
   margin: 0 0 0.25rem;
   font-family: var(--serif);
@@ -448,63 +452,205 @@ body {
   margin-bottom: 0.75rem;
 }
 
-.hex-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 1rem;
-}
-
-.hex-card {
-  padding: 1rem 1.1rem;
-  cursor: pointer;
-  transition: transform 0.18s ease, border-color 0.18s ease;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.hex-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent);
-}
-
-.hex-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
 .hex-num {
   font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 600;
 }
 
-.hex-title-row {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
+.hexagram-wheel {
+  position: relative;
+  width: min(100%, 820px);
+  aspect-ratio: 1;
+  margin: 0 auto 1.25rem;
 }
 
-.hex-title-row h3 {
-  margin: 0;
+.hexagram-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hexagram-ring-entry {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.hexagram-ring-entry.hexagram-filtered-out,
+.hexagram-cell.hexagram-filtered-out {
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.hexagram-ring-line {
+  fill: var(--text);
+}
+
+.hexagram-ring-entry.pure .hexagram-ring-line,
+.hexagram-ring-entry.pure .hexagram-ring-name {
+  fill: var(--accent);
+}
+
+.hexagram-ring-hit {
+  fill: transparent;
+  stroke: transparent;
+  pointer-events: all;
+}
+
+.hexagram-ring-entry:focus {
+  outline: none;
+}
+
+.hexagram-ring-entry:focus-visible .hexagram-ring-hit {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.hexagram-ring-name {
+  fill: var(--text-muted);
   font-family: var(--serif);
-  font-size: 1.25rem;
+  font-size: 12px;
 }
 
-.hex-sub {
-  font-size: 0.8rem;
-  color: var(--gold);
+.hexagram-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 51%;
+  gap: 0.35rem;
+  transform: translate(-50%, -50%);
 }
 
-.hex-daxiang-preview {
+.hexagram-matrix-caption {
   margin: 0;
-  font-size: 0.83rem;
   color: var(--text-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  font-size: 0.62rem;
+  text-align: center;
+}
+
+.hexagram-matrix {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-elevated) 90%, transparent);
+}
+
+.hexagram-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 1px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+}
+
+.hexagram-cell:not(.hexagram-filtered-out):hover {
+  z-index: 1;
+  transform: scale(1.12);
+  background: var(--accent-soft);
+}
+
+.hexagram-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.hexagram-cell-number {
+  color: var(--text-muted);
+  font-size: 0.5rem;
+  line-height: 1;
+}
+
+.hexagram-cell-symbol {
+  display: block;
+  width: 21px;
+  height: 23px;
+  flex: 0 0 auto;
+}
+
+.hexagram-cell.pure .hexagram-cell-symbol rect {
+  fill: var(--accent);
+}
+
+.hexagram-cell-name {
   overflow: hidden;
+  max-width: 100%;
+  font-family: var(--serif);
+  font-size: 0.64rem;
+  line-height: 1;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.hexagram-preview {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: min(330px, 82%);
+  padding: 0.9rem 1rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hexagram-preview[hidden] {
+  display: none;
+}
+
+.hexagram-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.hexagram-preview-header h3 {
+  margin: 0.15rem 0 0;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+}
+
+.hexagram-preview-trigrams,
+.hexagram-preview-judgment {
+  margin: 0.55rem 0 0;
+  font-size: 0.78rem;
+}
+
+.hexagram-preview-judgment {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-family: var(--serif);
+  line-height: 1.6;
+}
+
+.hexagram-preview-judgment strong {
+  margin-right: 0.35rem;
+  color: var(--accent);
+  font-family: var(--sans);
+}
+
+.hexagram-preview-hint {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--accent);
+  font-size: 0.68rem;
+  text-align: right;
 }
 
 /* Vector Yao Bars */
@@ -552,61 +698,77 @@ body {
 
 /* Divination */
 .divine-stage {
-  padding: 1.75rem;
+  padding: 1.25rem;
+}
+
+.yarrow-method-strip {
+  display: grid;
+  grid-template-columns: 44px minmax(190px, 0.75fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 0.85rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.yarrow-method-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.yarrow-method-heading span {
+  color: var(--gold);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+}
+
+.yarrow-method-heading strong {
+  font-family: var(--serif);
+  font-size: 0.95rem;
 }
 
 .yarrow-layout {
   display: grid;
-  grid-template-columns: minmax(250px, 0.72fr) minmax(0, 1.28fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(275px, 0.85fr);
+  align-items: stretch;
+  gap: 1rem;
+  margin-top: 1rem;
 }
 
-.yarrow-classic {
-  position: relative;
-  padding: 24px;
-  overflow: hidden;
+.yarrow-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 14px;
   background: linear-gradient(145deg, var(--bg-subtle), var(--bg-elevated));
 }
 
 .yarrow-seal {
   display: grid;
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   place-items: center;
   border: 1px solid var(--gold);
   border-radius: 50%;
   color: var(--accent);
   font-family: var(--serif);
   font-weight: 700;
-  font-size: 1.55rem;
-}
-
-.yarrow-eyebrow {
-  margin: 18px 0 6px;
-  color: var(--gold);
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-}
-
-.yarrow-classic h3 {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 1.45rem;
-  line-height: 1.55;
-  letter-spacing: 0.04em;
+  font-size: 1.3rem;
 }
 
 .yarrow-quote {
-  margin: 14px 0 18px;
+  margin: 0;
   color: var(--text-muted);
   font-family: var(--serif);
   font-size: 0.9rem;
   line-height: 1.8;
 }
 
-.yarrow-classic ruby rt,
+.yarrow-method-notes ruby rt,
 .view-header h2 ruby rt {
   color: var(--accent);
   font-family: var(--sans);
@@ -627,14 +789,14 @@ body {
 }
 
 .yarrow-pronunciation {
-  margin: -10px 0 16px;
+  margin: 0;
   color: var(--accent);
   font-size: 0.72rem;
   letter-spacing: 0.02em;
 }
 
 .yarrow-note {
-  margin: -6px 0 16px;
+  margin: 0.45rem 0 0;
   color: var(--text-subtle, var(--text-muted));
   font-size: 0.73rem;
   line-height: 1.55;
@@ -642,29 +804,36 @@ body {
 
 .yarrow-steps {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
   margin: 0;
-  padding: 14px 0 0;
-  border-top: 1px solid var(--border);
+  padding: 0;
   list-style: none;
 }
 
 .yarrow-steps li {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: 0.68rem;
 }
 
 .yarrow-steps strong {
   color: var(--text);
   font-weight: 600;
+  font-size: 0.72rem;
+  white-space: nowrap;
 }
 
 .yarrow-source {
   display: inline-block;
-  margin-top: 18px;
+  margin-top: 0.45rem;
   color: var(--accent);
   font-size: 0.8rem;
   text-decoration: none;
@@ -674,25 +843,22 @@ body {
   text-decoration: underline;
 }
 
-.yarrow-workbench {
+.yarrow-vessel {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
   min-width: 0;
-}
-
-.yarrow-vessel {
-  padding: 10px 14px 14px;
+  padding: 8px 12px 12px;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--bg);
 }
 
 #yarrowVisual {
   display: block;
   width: 100%;
-  max-height: 215px;
+  max-height: 190px;
+  margin-inline: auto;
 }
 
 .yarrow-stalk {
@@ -726,9 +892,9 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 8px 10px;
+  padding: 7px 9px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--bg-elevated);
   font-size: 0.75rem;
 }
@@ -743,9 +909,9 @@ body {
 }
 
 .yarrow-status {
-  min-height: 46px;
+  min-height: 4.5rem;
   margin: 0;
-  padding: 10px 13px;
+  padding: 0.75rem;
   border-left: 3px solid var(--gold);
   border-radius: 0 8px 8px 0;
   background: var(--bg-subtle);
@@ -759,7 +925,38 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
-  justify-content: center;
+  justify-content: flex-start;
+}
+
+.divine-buttons .btn {
+  min-height: 42px;
+}
+
+.yarrow-method-notes {
+  margin-top: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-subtle);
+}
+
+.yarrow-method-notes summary {
+  padding: 0.65rem 0.9rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yarrow-method-notes[open] summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.yarrow-method-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.9rem;
 }
 
 .btn {
@@ -799,7 +996,27 @@ body {
 }
 
 .divine-result {
-  margin-top: 1.5rem;
+  margin-top: 1rem;
+}
+
+.divine-empty {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  font-size: 0.8rem;
+}
+
+.divine-empty strong {
+  color: var(--text-muted);
+}
+
+.divine-empty p {
+  margin: 0;
 }
 
 .divine-cards {
@@ -957,11 +1174,12 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.8rem;
+  gap: 0.3rem;
+  padding: 0.35rem 0.55rem;
   border: 1px solid color-mix(in srgb, var(--swatch-accent) 30%, transparent);
   background: var(--swatch-bg);
   color: var(--swatch-accent);
+  font-size: 0.78rem;
   white-space: nowrap;
 }
 
@@ -971,10 +1189,13 @@ body {
   box-shadow: inset 0 0 0 1px var(--swatch-accent);
 }
 
-.palette-taiji {
-  width: 1.2rem;
-  height: 1.2rem;
-  flex: 0 0 auto;
+.palette-swatch {
+  width: 0.72rem;
+  height: 0.72rem;
+  flex: 0 0 0.72rem;
+  border: 1px solid var(--swatch-ring);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--swatch-taiji-light) 0 50%, var(--swatch-taiji-dark) 50%);
 }
 
 .compass-layout {
@@ -1020,8 +1241,9 @@ body {
   cursor: pointer;
 }
 
-.trigram-wedge:focus {
+#baguaCompass .trigram-wedge:focus {
   outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .trigram-wedge:focus-visible .sector-fill {
@@ -1218,6 +1440,57 @@ body {
   .yarrow-layout {
     grid-template-columns: 1fr;
   }
+
+  .yarrow-method-strip {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .yarrow-steps {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .hexagram-wheel {
+    width: 100%;
+    aspect-ratio: auto;
+  }
+
+  .hexagram-ring {
+    display: none;
+  }
+
+  .hexagram-center {
+    position: static;
+    width: 100%;
+    transform: none;
+  }
+
+  .hexagram-matrix-caption {
+    text-align: left;
+  }
+
+  .hexagram-matrix {
+    gap: 1px;
+    padding: 2px;
+  }
+
+  .hexagram-cell {
+    min-height: 40px;
+  }
+
+  .hexagram-cell-number {
+    display: none;
+  }
+
+  .hexagram-cell-symbol {
+    width: 18px;
+    height: 20px;
+  }
+
+  .hexagram-cell-name {
+    font-size: 0.58rem;
+  }
 }
 
 @media (max-width: 480px) {
@@ -1286,13 +1559,23 @@ body {
     padding: 1rem;
   }
 
-  .yarrow-classic {
-    padding: 18px;
+  .divine-empty {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .yarrow-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .yarrow-counts div {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+  }
+
+  .yarrow-method-content {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
   }
 
   .mini-hex-list {
