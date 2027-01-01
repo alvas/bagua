@@ -929,14 +929,52 @@ body {
   background: var(--surface-pill);
 }
 
+.palette-btn[data-theme-choice="light"] {
+  --swatch-bg: #f5efe4;
+  --swatch-accent: #a63226;
+  --swatch-taiji-dark: #9e2f24;
+  --swatch-taiji-light: #fbf6ec;
+  --swatch-ring: #9a7432;
+}
+
+.palette-btn[data-theme-choice="ink"] {
+  --swatch-bg: #e4e1d8;
+  --swatch-accent: #2c4a46;
+  --swatch-taiji-dark: #1f2220;
+  --swatch-taiji-light: #f6f3ec;
+  --swatch-ring: #7c6844;
+}
+
+.palette-btn[data-theme-choice="dark"] {
+  --swatch-bg: #24211c;
+  --swatch-accent: #cca256;
+  --swatch-taiji-dark: #b93f30;
+  --swatch-taiji-light: #efe5cf;
+  --swatch-ring: #cfa558;
+}
+
 .palette-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
   padding: 0.45rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--swatch-accent) 30%, transparent);
+  background: var(--swatch-bg);
+  color: var(--swatch-accent);
   white-space: nowrap;
 }
 
 .palette-btn.active {
-  background: var(--bg-elevated);
-  color: var(--accent);
+  background: var(--swatch-bg);
+  color: var(--swatch-accent);
+  box-shadow: inset 0 0 0 1px var(--swatch-accent);
+}
+
+.palette-taiji {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: 0 0 auto;
 }
 
 .compass-layout {
@@ -982,7 +1020,7 @@ body {
   cursor: pointer;
 }
 
-.trigram-wedge:focus-visible {
+.trigram-wedge:focus {
   outline: none;
 }
 

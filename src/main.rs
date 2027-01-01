@@ -1,6 +1,9 @@
 use std::env;
+use std::fs::{self, File};
 use std::fmt::Write as FmtWrite;
+use std::hash::{Hash, Hasher};
 use std::io::{self, IsTerminal, Write};
+use std::path::{Path, PathBuf};
 use std::process;
 use std::time::{Duration, Instant};
 
@@ -613,6 +616,7 @@ fn run() -> Result<(), String> {
 }
 
 const COMPASS_SVG_SIZE: u32 = 900;
+const COMPASS_CACHE_REVISION: u8 = 1;
 const TAIJI_SVG_SIZE: u32 = 228;
 const TAIJI_COMPOSITE_SIZE: u32 = 228;
 
@@ -877,6 +881,7 @@ fn render_svg_image(
     Ok(DynamicImage::ImageRgba8(image))
 }
 
+#[cfg(test)]
 fn render_compass_image(
     arrangement: BaguaArrangement,
     rotation_degrees: Option<f64>,
@@ -886,6 +891,82 @@ fn render_compass_image(
         &render_compass_svg(arrangement, rotation_degrees),
         font_resolver,
     )
+}
+
+fn compass_cache_dir() -> PathBuf {
+    if let Some(cache_home) = env::var_os("XDG_CACHE_HOME") {
+        return PathBuf::from(cache_home).join("bagua");
+    }
+
+    #[cfg(target_os = "macos")]
+    if let Some(home) = env::var_os("HOME") {
+        return PathBuf::from(home).join("Library/Caches/bagua");
+    }
+
+    #[cfg(target_os = "windows")]
+    if let Some(local_app_data) = env::var_os("LOCALAPPDATA") {
+        return PathBuf::from(local_app_data).join("bagua/cache");
+    }
+
+    env::var_os("HOME")
+        .map(PathBuf::from)
+        .map(|home| home.join(".cache/bagua"))
+        .unwrap_or_else(|| env::temp_dir().join("bagua-cache"))
+}
+
+fn render_cached_compass_image(
+    arrangement: BaguaArrangement,
+    font_resolver: &resvg::usvg::FontdbResolver,
+    cache_dir: &Path,
+) -> io::Result<DynamicImage> {
+    let svg = render_compass_svg(arrangement, None);
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    COMPASS_CACHE_REVISION.hash(&mut hasher);
+    svg.hash(&mut hasher);
+    let cache_path = cache_dir.join(format!("compass-{:016x}.png", hasher.finish()));
+
+    match image::open(&cache_path) {
+        Ok(image) => {
+            if image.width() != COMPASS_SVG_SIZE || image.height() != COMPASS_SVG_SIZE {
+                return Err(io::Error::other(format!(
+                    "cached compass image has unexpected dimensions: {}",
+                    cache_path.display()
+                )));
+            }
+            return Ok(image);
+        }
+        Err(image::ImageError::IoError(error)) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => {
+            return Err(io::Error::other(format!(
+                "could not read cached compass image {}: {error}",
+                cache_path.display()
+            )));
+        }
+    }
+
+    let image = render_svg_image(&svg, font_resolver)?;
+    fs::create_dir_all(cache_dir)?;
+    let temporary_path = cache_path.with_extension(format!("{}.tmp", process::id()));
+    let write_result = (|| {
+        let mut file = File::create(&temporary_path)?;
+        image
+            .write_to(&mut file, image::ImageFormat::Png)
+            .map_err(|error| io::Error::other(format!("could not encode compass cache: {error}")))?;
+        drop(file);
+        match fs::rename(&temporary_path, &cache_path) {
+            Ok(()) => Ok(()),
+            Err(_) if cache_path.exists() => {
+                fs::remove_file(&temporary_path)?;
+                Ok(())
+            }
+            Err(error) => Err(error),
+        }
+    })();
+    if write_result.is_err() {
+        let _ = fs::remove_file(&temporary_path);
+    }
+    write_result?;
+    Ok(image)
 }
 
 fn render_taiji_svg(rotation_degrees: f64) -> String {
@@ -1066,6 +1147,7 @@ fn run_interactive() -> io::Result<()> {
 
     let _terminal_session = TerminalSession::enter()?;
     let mut query_options = QueryStdioOptions {
+        timeout_ms: 1_000,
         kitty_compression: true,
         ..Default::default()
     };
@@ -1110,9 +1192,10 @@ fn run_interactive() -> io::Result<()> {
         ProtocolType::Sixel => Duration::from_millis(50),
         ProtocolType::Halfblocks => unreachable!("unsupported protocol was rejected above"),
     };
+    let cache_dir = compass_cache_dir();
     let compass_images = [
-        render_compass_image(BaguaArrangement::Xiantian, None, &font_resolver)?,
-        render_compass_image(BaguaArrangement::Wenwang, None, &font_resolver)?,
+        render_cached_compass_image(BaguaArrangement::Xiantian, &font_resolver, &cache_dir)?,
+        render_cached_compass_image(BaguaArrangement::Wenwang, &font_resolver, &cache_dir)?,
     ];
     loop {
         let now = Instant::now();
@@ -1496,6 +1579,38 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn cached_compass_image_roundtrips_without_rerendering() {
+        let mut nonce = [0; 8];
+        getrandom::fill(&mut nonce).unwrap();
+        let cache_dir = env::temp_dir().join(format!(
+            "bagua-cache-test-{}-{}",
+            process::id(),
+            u64::from_ne_bytes(nonce)
+        ));
+        let font_resolver = resvg::usvg::FontdbResolver::system();
+        let rendered = render_cached_compass_image(
+            BaguaArrangement::Xiantian,
+            &font_resolver,
+            &cache_dir,
+        )
+        .unwrap()
+        .to_rgba8();
+        let cached = render_cached_compass_image(
+            BaguaArrangement::Xiantian,
+            &font_resolver,
+            &cache_dir,
+        )
+        .unwrap()
+        .to_rgba8();
+        let images_match = rendered
+            .pixels()
+            .zip(cached.pixels())
+            .all(|(rendered, cached)| rendered == cached);
+        fs::remove_dir_all(&cache_dir).unwrap();
+        assert!(images_match);
     }
 
     #[test]

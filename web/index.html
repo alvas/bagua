@@ -24,9 +24,36 @@
 
     <div class="topbar-actions">
       <div class="segmented palette-controls" role="group" aria-label="配色主题">
-        <button class="seg-btn palette-btn active" data-theme-choice="light" aria-pressed="true">宣纸朱砂</button>
-        <button class="seg-btn palette-btn" data-theme-choice="ink" aria-pressed="false">松烟青铜</button>
-        <button class="seg-btn palette-btn" data-theme-choice="dark" aria-pressed="false">墨玉金漆</button>
+        <button class="seg-btn palette-btn active" data-theme-choice="light" aria-pressed="true">
+          <svg class="palette-taiji" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="var(--swatch-taiji-light)"/>
+            <path d="M12 2a10 10 0 0 1 0 20 5 5 0 0 1 0-10 5 5 0 0 0 0-10Z" fill="var(--swatch-taiji-dark)"/>
+            <circle cx="12" cy="7" r="1.4" fill="var(--swatch-taiji-dark)"/>
+            <circle cx="12" cy="17" r="1.4" fill="var(--swatch-taiji-light)"/>
+            <circle cx="12" cy="12" r="10" fill="none" stroke="var(--swatch-ring)" stroke-width="1"/>
+          </svg>
+          <span>宣纸朱砂</span>
+        </button>
+        <button class="seg-btn palette-btn" data-theme-choice="ink" aria-pressed="false">
+          <svg class="palette-taiji" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="var(--swatch-taiji-light)"/>
+            <path d="M12 2a10 10 0 0 1 0 20 5 5 0 0 1 0-10 5 5 0 0 0 0-10Z" fill="var(--swatch-taiji-dark)"/>
+            <circle cx="12" cy="7" r="1.4" fill="var(--swatch-taiji-dark)"/>
+            <circle cx="12" cy="17" r="1.4" fill="var(--swatch-taiji-light)"/>
+            <circle cx="12" cy="12" r="10" fill="none" stroke="var(--swatch-ring)" stroke-width="1"/>
+          </svg>
+          <span>松烟青铜</span>
+        </button>
+        <button class="seg-btn palette-btn" data-theme-choice="dark" aria-pressed="false">
+          <svg class="palette-taiji" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="var(--swatch-taiji-light)"/>
+            <path d="M12 2a10 10 0 0 1 0 20 5 5 0 0 1 0-10 5 5 0 0 0 0-10Z" fill="var(--swatch-taiji-dark)"/>
+            <circle cx="12" cy="7" r="1.4" fill="var(--swatch-taiji-dark)"/>
+            <circle cx="12" cy="17" r="1.4" fill="var(--swatch-taiji-light)"/>
+            <circle cx="12" cy="12" r="10" fill="none" stroke="var(--swatch-ring)" stroke-width="1"/>
+          </svg>
+          <span>墨玉金漆</span>
+        </button>
       </div>
     </div>
   </header>
