@@ -631,42 +631,180 @@ body {
 
 /* Divination */
 .divine-stage {
-  padding: 1.5rem;
+  padding: 1.75rem;
 }
 
-.divine-controls {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.1rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--border);
+.yarrow-layout {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.72fr) minmax(0, 1.28fr);
+  gap: 24px;
 }
 
-.coins-row {
-  display: flex;
-  gap: 1.25rem;
+.yarrow-classic {
+  position: relative;
+  padding: 24px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--bg-subtle), var(--bg-elevated));
 }
 
-.coin {
-  width: 62px;
-  height: 62px;
+.yarrow-seal {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid var(--gold);
   border-radius: 50%;
-  border: 3px solid var(--gold);
-  background: radial-gradient(circle at 30% 30%, #f5df9d, #b88b37);
-  color: #3a290b;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  color: var(--accent);
   font-family: var(--serif);
   font-weight: 700;
-  font-size: 1.2rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transition: transform 0.45s ease;
+  font-size: 1.55rem;
 }
 
-.coin.spinning {
-  transform: rotateY(540deg) scale(1.08);
+.yarrow-eyebrow {
+  margin: 18px 0 6px;
+  color: var(--gold);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+}
+
+.yarrow-classic h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+}
+
+.yarrow-quote {
+  margin: 14px 0 18px;
+  color: var(--text-muted);
+  font-family: var(--serif);
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+.yarrow-note {
+  margin: -6px 0 16px;
+  color: var(--text-subtle, var(--text-muted));
+  font-size: 0.73rem;
+  line-height: 1.55;
+}
+
+.yarrow-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.yarrow-steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.yarrow-steps strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.yarrow-source {
+  display: inline-block;
+  margin-top: 18px;
+  color: var(--accent);
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+.yarrow-source:hover {
+  text-decoration: underline;
+}
+
+.yarrow-workbench {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.yarrow-vessel {
+  padding: 10px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg);
+}
+
+#yarrowVisual {
+  display: block;
+  width: 100%;
+  max-height: 215px;
+}
+
+.yarrow-stalk {
+  stroke: var(--gold);
+  stroke-linecap: round;
+}
+
+.yarrow-stalk.hanging {
+  stroke: var(--accent);
+}
+
+.yarrow-pile-label {
+  fill: var(--text-muted);
+  font-family: var(--sans);
+  font-size: 11px;
+}
+
+.yarrow-floor {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.yarrow-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.yarrow-counts div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  font-size: 0.75rem;
+}
+
+.yarrow-counts span {
+  color: var(--text-muted);
+}
+
+.yarrow-counts strong {
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.yarrow-status {
+  min-height: 46px;
+  margin: 0;
+  padding: 10px 13px;
+  border-left: 3px solid var(--gold);
+  border-radius: 0 8px 8px 0;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-family: var(--serif);
+  font-size: 0.85rem;
+  line-height: 1.55;
 }
 
 .divine-buttons {
@@ -1091,7 +1229,8 @@ body {
     margin-left: auto;
   }
 
-  .compass-layout {
+  .compass-layout,
+  .yarrow-layout {
     grid-template-columns: 1fr;
   }
 }
@@ -1108,6 +1247,19 @@ body {
 
   .trigram-panel {
     padding: 18px;
+  }
+
+  .divine-stage {
+    padding: 1rem;
+  }
+
+  .yarrow-classic {
+    padding: 18px;
+  }
+
+  .yarrow-counts div {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .mini-hex-list {

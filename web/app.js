@@ -13,7 +13,11 @@
     selectedTrigramId: 0,
     composerBits: [1, 1, 1, 1, 1, 1], // bottom to top
     modalHexIndex: 0,
-    divineLines: [], // { val: 6|7|8|9, coins: [2|3, 2|3, 2|3] }
+    divineLines: [],
+    yarrowStalks: 49,
+    yarrowChanges: [],
+    yarrowLastChange: null,
+    yarrowLastLine: null,
   };
   const isSpinning = true;
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -607,49 +611,143 @@
   }
 
   // --- 4. Divination ---
-  const coinsRow = document.getElementById('coinsRow');
   const tossStepBtn = document.getElementById('tossStepBtn');
   const tossAllBtn = document.getElementById('tossAllBtn');
   const resetDivineBtn = document.getElementById('resetDivineBtn');
   const tossProgress = document.getElementById('tossProgress');
   const divineResult = document.getElementById('divineResult');
+  const yarrowVisual = document.getElementById('yarrowVisual');
+  const yarrowCount = document.getElementById('yarrowCount');
+  const yarrowChangeCount = document.getElementById('yarrowChangeCount');
+  const yarrowStatus = document.getElementById('yarrowStatus');
+  const yarrowLineNames = { 6: '老阴（变）', 7: '少阳', 8: '少阴', 9: '老阳（变）' };
 
-  function cryptoRandomBit() {
-    const arr = new Uint8Array(1);
-    window.crypto.getRandomValues(arr);
-    return arr[0] & 1;
+  function performYarrowChange(stalkCount) {
+    const sides = new Uint8Array(stalkCount);
+    let leftCount = 0;
+    let rightCount = 0;
+
+    do {
+      window.crypto.getRandomValues(sides);
+      leftCount = sides.reduce((sum, side) => sum + (side & 1), 0);
+      rightCount = stalkCount - leftCount;
+    } while (leftCount === 0 || rightCount < 5);
+
+    // The suspended stalk comes from the right pile; a zero remainder counts as four.
+    const leftRemainder = leftCount % 4 || 4;
+    const rightRemainder = (rightCount - 1) % 4 || 4;
+    const removed = 1 + leftRemainder + rightRemainder;
+    const remaining = stalkCount - removed;
+    if (remaining % 4 !== 0 || remaining < 24 || remaining > 48) {
+      throw new Error(`Invalid yarrow-stalk count after a change: ${remaining}`);
+    }
+
+    return {
+      leftCount,
+      rightCount,
+      leftRemainder,
+      rightRemainder,
+      removed,
+      remaining,
+      leftAfter: leftCount - leftRemainder,
+      rightAfter: rightCount - 1 - rightRemainder,
+    };
   }
 
-  function tossThreeCoins() {
-    // 3 = yang (front), 2 = yin (back) -> sum in {6,7,8,9}
-    const coins = [cryptoRandomBit() ? 3 : 2, cryptoRandomBit() ? 3 : 2, cryptoRandomBit() ? 3 : 2];
-    const val = coins[0] + coins[1] + coins[2];
-    return { val, coins };
+  function renderYarrowVisual(change = null) {
+    yarrowVisual.replaceChildren();
+    const leftCount = change ? change.leftAfter : 24;
+    const rightCount = change ? change.rightAfter : 25;
+    const drawPile = (count, startX) => {
+      const pile = svgElement('g', {}, yarrowVisual);
+      const spacing = Math.min(4.2, 104 / Math.max(count - 1, 1));
+      for (let index = 0; index < count; index += 1) {
+        const x = startX + index * spacing;
+        const top = 35 + (index % 4) * 2;
+        const bottom = 144 - (index % 3) * 2;
+        svgElement('line', {
+          class: 'yarrow-stalk',
+          x1: x.toFixed(2), y1: top,
+          x2: (x + 2.5).toFixed(2), y2: bottom,
+          'stroke-width': 1.7,
+          opacity: 0.6 + (index % 4) * 0.1,
+        }, pile);
+      }
+    };
+    const addLabel = (x, y, text, anchor = 'middle') => {
+      const label = svgElement('text', {
+        class: 'yarrow-pile-label', x, y, 'text-anchor': anchor,
+      }, yarrowVisual);
+      label.textContent = text;
+    };
+
+    drawPile(leftCount, 30);
+    drawPile(rightCount, 346);
+    svgElement('line', { class: 'yarrow-floor', x1: 20, y1: 153, x2: 160, y2: 153 }, yarrowVisual);
+    svgElement('line', { class: 'yarrow-floor', x1: 320, y1: 153, x2: 460, y2: 153 }, yarrowVisual);
+    addLabel(90, 174, `左营 · ${leftCount}策`);
+    addLabel(390, 174, `右营 · ${rightCount}策`);
+
+    if (change) {
+      svgElement('line', {
+        class: 'yarrow-stalk hanging',
+        x1: 239, y1: 35, x2: 241, y2: 145, 'stroke-width': 3,
+      }, yarrowVisual);
+      addLabel(240, 25, '挂一');
+    } else {
+      addLabel(240, 92, '四十九策');
+    }
   }
 
-  function animateCoins(coins) {
-    const coinEls = coinsRow.querySelectorAll('.coin');
-    coinEls.forEach((el, i) => {
-      el.classList.remove('spinning');
-      void el.offsetWidth;
-      el.classList.add('spinning');
-      el.innerHTML = `<span>${coins[i] === 3 ? '字' : '背'}</span>`;
-    });
+  function advanceYarrowChange() {
+    const change = performYarrowChange(state.yarrowStalks);
+    state.yarrowStalks = change.remaining;
+    state.yarrowChanges.push(change);
+
+    if (state.yarrowChanges.length === 3) {
+      const line = { val: state.yarrowStalks / 4, changes: [...state.yarrowChanges] };
+      state.divineLines.push(line);
+      state.yarrowLastLine = line;
+      state.yarrowChanges = [];
+      state.yarrowStalks = 49;
+      state.yarrowLastChange = null;
+    } else {
+      state.yarrowLastChange = change;
+    }
+  }
+
+  function renderYarrowStage() {
+    const changeCount = state.divineLines.length * 3 + state.yarrowChanges.length;
+    tossProgress.textContent = `${changeCount} / 18 变`;
+    yarrowCount.textContent = String(state.yarrowStalks);
+    yarrowChangeCount.textContent = `${state.yarrowChanges.length} / 3 变`;
+    tossStepBtn.disabled = state.divineLines.length >= 6;
+    tossAllBtn.disabled = state.divineLines.length >= 6;
+    tossStepBtn.textContent = `演下一变（${changeCount}/18）`;
+    renderYarrowVisual(state.yarrowLastChange);
+
+    if (state.divineLines.length === 6) {
+      yarrowStatus.textContent = '十八变已毕，六爻成卦。可查看本卦、动爻与之卦。';
+    } else if (state.yarrowChanges.length > 0) {
+      const change = state.yarrowLastChange;
+      yarrowStatus.textContent = `第${state.divineLines.length + 1}爻 · 第${state.yarrowChanges.length}变：分二为左${change.leftCount}策、右${change.rightCount}策；挂一；左扐${change.leftRemainder}策、右扐${change.rightRemainder}策，去${change.removed}策，余${change.remaining}策。`;
+    } else if (state.yarrowLastLine) {
+      const removals = state.yarrowLastLine.changes.map((change) => change.removed).join('、');
+      yarrowStatus.textContent = `第${state.divineLines.length}爻三变成${yarrowLineNames[state.yarrowLastLine.val]}（${state.yarrowLastLine.val}）；三变各去${removals}策，余策归整为四十九，继续演下一爻。`;
+    } else {
+      yarrowStatus.textContent = '静心默念所问之事，点击下方按钮开始分蓍。';
+    }
   }
 
   function renderDivineResult() {
-    tossProgress.textContent = `${state.divineLines.length}/6`;
-    tossStepBtn.disabled = state.divineLines.length >= 6;
-
-    if (state.divineLines.length === 0) {
-      divineResult.innerHTML = `<p class="muted" style="text-align:center;">请静心默念所问之事，点击上方按钮掷钱起卦。</p>`;
+    if (state.divineLines.length === 0 && state.yarrowChanges.length === 0) {
+      divineResult.innerHTML = `<p class="muted" style="text-align:center;">依古法三变成一爻，演满十八变即可得到完整卦象。</p>`;
       return;
     }
 
     const lineDesc = state.divineLines
       .map((l, i) => {
-        const label = { 6: '老阴（变）', 7: '少阳', 8: '少阴', 9: '老阳（变）' }[l.val];
-        return `<span class="meta-pill"><span>第${i + 1}爻</span>${label}</span>`;
+        return `<span class="meta-pill"><span>第${i + 1}爻</span>${yarrowLineNames[l.val]}</span>`;
       })
       .join(' ');
 
@@ -659,6 +757,7 @@
         <div style="display:flex;flex-direction:column;align-items:center;gap:1rem;">
           ${renderYaoStack(partialBits, { large: true })}
           <div style="display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;">${lineDesc}</div>
+          ${state.yarrowChanges.length > 0 ? `<p class="muted">第${state.divineLines.length + 1}爻尚在演变；再完成 ${3 - state.yarrowChanges.length} 变即可定爻。</p>` : ''}
         </div>
       `;
       return;
@@ -718,23 +817,24 @@
 
   tossStepBtn.addEventListener('click', () => {
     if (state.divineLines.length >= 6) return;
-    const res = tossThreeCoins();
-    animateCoins(res.coins);
-    state.divineLines.push(res);
+    advanceYarrowChange();
+    renderYarrowStage();
     renderDivineResult();
   });
 
   tossAllBtn.addEventListener('click', () => {
-    state.divineLines = [];
-    for (let i = 0; i < 6; i++) {
-      state.divineLines.push(tossThreeCoins());
-    }
-    animateCoins(state.divineLines[5].coins);
+    while (state.divineLines.length < 6) advanceYarrowChange();
+    renderYarrowStage();
     renderDivineResult();
   });
 
   resetDivineBtn.addEventListener('click', () => {
     state.divineLines = [];
+    state.yarrowStalks = 49;
+    state.yarrowChanges = [];
+    state.yarrowLastChange = null;
+    state.yarrowLastLine = null;
+    renderYarrowStage();
     renderDivineResult();
   });
 
@@ -828,5 +928,6 @@
   renderTrigramDetail();
   renderHexagramsGrid();
   renderComposer();
+  renderYarrowStage();
   renderDivineResult();
 })();
