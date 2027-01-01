@@ -205,6 +205,147 @@ impl BaguaArrangement {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CompassStyle {
+    Red,
+    Green,
+    Black,
+}
+
+impl CompassStyle {
+    fn index(self) -> usize {
+        match self {
+            Self::Red => 0,
+            Self::Green => 1,
+            Self::Black => 2,
+        }
+    }
+
+    fn from_key(key: char) -> Option<Self> {
+        match key.to_ascii_lowercase() {
+            'r' => Some(Self::Red),
+            'g' => Some(Self::Green),
+            'b' => Some(Self::Black),
+            _ => None,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Red => "宣纸朱砂",
+            Self::Green => "松烟青铜",
+            Self::Black => "墨玉金漆",
+        }
+    }
+
+    fn palette(self) -> CompassPalette {
+        match self {
+            Self::Red => CompassPalette {
+                accent_rgb: (216, 180, 106),
+                muted_rgb: (110, 98, 85),
+                gold: "#9a7432",
+                bezel_light: "#c8a86a",
+                bezel_dark: "#8e6c31",
+                degree_bg: "#efe6d6",
+                degree_tick: "#8c7a62",
+                degree_major: "#6e583b",
+                dir_bg: "#f7f1e5",
+                dir_text: "#4c4034",
+                dir_cardinal: "#9a2f24",
+                sector_bg: "#fcf8ef",
+                sector_alt: "#f8f2e6",
+                sector_divider: "#cbb89a",
+                bar: "#28211b",
+                name_bg: "#f4ede0",
+                name_text: "#251e18",
+                name_sub: "#6b5e4f",
+                elem_bg: "#ede3d1",
+                taiji_light: "#fbf6ec",
+                taiji_dark: "#9e2f24",
+                taiji_ring: "#967030",
+                element_colors: ["#9c7938", "#4f7356", "#3a5a75", "#b24030", "#8e6b43"],
+            },
+            Self::Green => CompassPalette {
+                accent_rgb: (136, 164, 144),
+                muted_rgb: (150, 155, 144),
+                gold: "#8c7040",
+                bezel_light: "#a39b8a",
+                bezel_dark: "#5e5a50",
+                degree_bg: "#e4e1d8",
+                degree_tick: "#6d6a60",
+                degree_major: "#3e3c35",
+                dir_bg: "#efede6",
+                dir_text: "#383935",
+                dir_cardinal: "#2c4a46",
+                sector_bg: "#f6f4ee",
+                sector_alt: "#efece4",
+                sector_divider: "#b6b1a3",
+                bar: "#1f2220",
+                name_bg: "#e9e6dd",
+                name_text: "#1b1d1b",
+                name_sub: "#5b5d56",
+                elem_bg: "#e1ddd3",
+                taiji_light: "#f6f3ec",
+                taiji_dark: "#1f2220",
+                taiji_ring: "#7c6844",
+                element_colors: ["#8a6e3b", "#3d6352", "#2e4f68", "#9a4536", "#796144"],
+            },
+            Self::Black => CompassPalette {
+                accent_rgb: (204, 162, 86),
+                muted_rgb: (166, 156, 138),
+                gold: "#cca256",
+                bezel_light: "#d8b46a",
+                bezel_dark: "#8b6b32",
+                degree_bg: "#191713",
+                degree_tick: "#786a52",
+                degree_major: "#c9a258",
+                dir_bg: "#201d18",
+                dir_text: "#dfd4c0",
+                dir_cardinal: "#e3be74",
+                sector_bg: "#1a1814",
+                sector_alt: "#1f1c17",
+                sector_divider: "#5e503b",
+                bar: "#e7dcc6",
+                name_bg: "#221e18",
+                name_text: "#f3ebdb",
+                name_sub: "#c6b9a2",
+                elem_bg: "#1b1813",
+                taiji_light: "#efe5cf",
+                taiji_dark: "#b93f30",
+                taiji_ring: "#cfa558",
+                element_colors: ["#c9a258", "#78a17d", "#7f9db7", "#d46b54", "#b28b56"],
+            },
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct CompassPalette {
+    accent_rgb: (u8, u8, u8),
+    muted_rgb: (u8, u8, u8),
+    gold: &'static str,
+    bezel_light: &'static str,
+    bezel_dark: &'static str,
+    degree_bg: &'static str,
+    degree_tick: &'static str,
+    degree_major: &'static str,
+    dir_bg: &'static str,
+    dir_text: &'static str,
+    dir_cardinal: &'static str,
+    sector_bg: &'static str,
+    sector_alt: &'static str,
+    sector_divider: &'static str,
+    bar: &'static str,
+    name_bg: &'static str,
+    name_text: &'static str,
+    name_sub: &'static str,
+    elem_bg: &'static str,
+    taiji_light: &'static str,
+    taiji_dark: &'static str,
+    taiji_ring: &'static str,
+    element_colors: [&'static str; 5],
+}
+
 fn join_chars(chars: impl Iterator<Item = char>) -> String {
     chars
         .map(|c| c.to_string())
@@ -453,7 +594,7 @@ USAGE:
 
 OPTIONS:
     -g, --grid       Print the 3x3 Early Heaven grid with Taiji centered (default)
-    -i, --interactive  Animate the compass; Tab switches Bagua arrangement
+    -i, --interactive  Animate the compass; Tab changes arrangement, r/g/b changes style
     -l, --line       Print in 3 horizontal lines (symbols, names, natural elements)
     -s, --symbols    Print the eight trigram symbols with Taiji centered
     -t, --table      Print a table of names, symbols, natural elements, and Unicode
@@ -616,7 +757,7 @@ fn run() -> Result<(), String> {
 }
 
 const COMPASS_SVG_SIZE: u32 = 900;
-const COMPASS_CACHE_REVISION: u8 = 1;
+const COMPASS_CACHE_REVISION: u8 = 2;
 const TAIJI_SVG_SIZE: u32 = 228;
 const TAIJI_COMPOSITE_SIZE: u32 = 228;
 
@@ -636,40 +777,48 @@ fn sector_path(radius_in: f64, radius_out: f64, start: f64, end: f64) -> String 
     )
 }
 
-fn element_color(element: char) -> &'static str {
+fn element_color(element: char, palette: CompassPalette) -> &'static str {
     match element {
-        '金' => "#9c7938",
-        '木' => "#4f7356",
-        '水' => "#3a5a75",
-        '火' => "#b24030",
-        '土' => "#8e6b43",
-        _ => "#251e18",
+        '金' => palette.element_colors[0],
+        '木' => palette.element_colors[1],
+        '水' => palette.element_colors[2],
+        '火' => palette.element_colors[3],
+        '土' => palette.element_colors[4],
+        _ => palette.name_text,
     }
 }
 
-fn append_taiji_svg(svg: &mut String, rotation_degrees: f64) {
+fn append_taiji_svg(svg: &mut String, rotation_degrees: f64, palette: CompassPalette) {
     write!(
         svg,
         r##"<g id="taiji" transform="rotate({rotation_degrees:.2})">
-<circle cx="0" cy="0" r="71.6" fill="#fbf6ec"/>
-<path d="M 0 -71.6 A 71.6 71.6 0 0 1 0 71.6 A 35.8 35.8 0 0 1 0 0 A 35.8 35.8 0 0 0 0 -71.6 Z" fill="#9e2f24"/>
-<circle cx="0" cy="35.8" r="9.8808" fill="#fbf6ec"/>
-<circle cx="0" cy="-35.8" r="9.8808" fill="#9e2f24"/>
+<circle cx="0" cy="0" r="71.6" fill="{light}"/>
+<path d="M 0 -71.6 A 71.6 71.6 0 0 1 0 71.6 A 35.8 35.8 0 0 1 0 0 A 35.8 35.8 0 0 0 0 -71.6 Z" fill="{dark}"/>
+<circle cx="0" cy="35.8" r="9.8808" fill="{light}"/>
+<circle cx="0" cy="-35.8" r="9.8808" fill="{dark}"/>
 </g>
 <circle cx="0" cy="0" r="71.6" fill="url(#taijiSheen)" pointer-events="none"/>
-<circle cx="0" cy="0" r="71.6" fill="none" stroke="#967030" stroke-width="1.2"/>"##
+<circle cx="0" cy="0" r="71.6" fill="none" stroke="{ring}" stroke-width="1.2"/>"##,
+        light = palette.taiji_light,
+        dark = palette.taiji_dark,
+        ring = palette.taiji_ring,
     )
     .expect("writing SVG to a String cannot fail");
 }
 
-fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f64>) -> String {
+fn render_compass_svg(
+    arrangement: BaguaArrangement,
+    rotation_degrees: Option<f64>,
+    style: CompassStyle,
+) -> String {
+    let palette = style.palette();
     let mut svg = String::with_capacity(32_000);
     write!(
         &mut svg,
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{COMPASS_SVG_SIZE}" height="{COMPASS_SVG_SIZE}" viewBox="-300 -300 600 600">
 <defs>
   <linearGradient id="bezel" x1="0%" y1="0%" x2="100%" y2="100%">
-    <stop offset="0%" stop-color="#c8a86a"/><stop offset="48%" stop-color="#8e6c31"/><stop offset="100%" stop-color="#c8a86a"/>
+    <stop offset="0%" stop-color="{bezel_light}"/><stop offset="48%" stop-color="{bezel_dark}"/><stop offset="100%" stop-color="{bezel_light}"/>
   </linearGradient>
   <radialGradient id="faceDepth" cx="0" cy="0" r="294" gradientUnits="userSpaceOnUse">
     <stop offset="0%" stop-color="#000" stop-opacity=".06"/>
@@ -683,8 +832,11 @@ fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f6
   </radialGradient>
 </defs>
 <circle cx="0" cy="0" r="294" fill="url(#bezel)"/>
-<circle cx="0" cy="0" r="289" fill="#efe6d6"/>
-"##
+<circle cx="0" cy="0" r="289" fill="{degree_bg}"/>
+"##,
+        bezel_light = palette.bezel_light,
+        bezel_dark = palette.bezel_dark,
+        degree_bg = palette.degree_bg,
     )
     .expect("writing SVG to a String cannot fail");
 
@@ -702,9 +854,9 @@ fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f6
         };
         let (inner_x, inner_y) = polar_to_cartesian(inner_radius, angle);
         let stroke = if is_cardinal || is_mid {
-            "#6e583b"
+            palette.degree_major
         } else {
-            "#8c7a62"
+            palette.degree_tick
         };
         let width = if is_cardinal {
             1.9
@@ -727,7 +879,12 @@ fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f6
         .expect("writing SVG to a String cannot fail");
     }
 
-    svg.push_str(r##"<circle cx="0" cy="0" r="266" fill="#f7f1e5" stroke="url(#bezel)" stroke-width="1.4"/>"##);
+    write!(
+        &mut svg,
+        r##"<circle cx="0" cy="0" r="266" fill="{dir_bg}" stroke="url(#bezel)" stroke-width="1.4"/>"##,
+        dir_bg = palette.dir_bg,
+    )
+    .expect("writing SVG to a String cannot fail");
     for (index, direction) in XIANTIAN_DIRECTIONS.iter().enumerate() {
         let angle = index as f64 * 45.0;
         let boundary = angle - 22.5;
@@ -735,7 +892,8 @@ fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f6
         let (x2, y2) = polar_to_cartesian(289.0, boundary);
         write!(
             &mut svg,
-            r##"<line x1="{x1:.2}" y1="{y1:.2}" x2="{x2:.2}" y2="{y2:.2}" stroke="#cbb89a" stroke-width="1" opacity=".75"/>"##
+            r##"<line x1="{x1:.2}" y1="{y1:.2}" x2="{x2:.2}" y2="{y2:.2}" stroke="{stroke}" stroke-width="1" opacity=".75"/>"##,
+            stroke = palette.sector_divider,
         )
         .expect("writing SVG to a String cannot fail");
 
@@ -745,7 +903,11 @@ fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f6
         } else {
             angle
         };
-        let fill = if index % 2 == 0 { "#9a2f24" } else { "#4c4034" };
+        let fill = if index % 2 == 0 {
+            palette.dir_cardinal
+        } else {
+            palette.dir_text
+        };
         let font_size = if index % 2 == 0 { 14.0 } else { 12.2 };
         let weight = if index % 2 == 0 { 700 } else { 500 };
         write!(
@@ -758,16 +920,21 @@ fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f6
             let (diamond_x, diamond_y) = polar_to_cartesian(289.0, angle);
             write!(
                 &mut svg,
-                r##"<g transform="translate({diamond_x:.2} {diamond_y:.2}) rotate({angle:.1})"><polygon points="0,-4.5 3.6,0 0,4.5 -3.6,0" fill="#9a2f24" stroke="#f7f1e5" stroke-width=".9"/></g>"##
+                r##"<g transform="translate({diamond_x:.2} {diamond_y:.2}) rotate({angle:.1})"><polygon points="0,-4.5 3.6,0 0,4.5 -3.6,0" fill="{accent}" stroke="{dir_bg}" stroke-width=".9"/></g>"##,
+                accent = palette.dir_cardinal,
+                dir_bg = palette.dir_bg,
             )
             .expect("writing SVG to a String cannot fail");
         }
     }
 
-    svg.push_str(
+    write!(
+        &mut svg,
         r##"<circle cx="0" cy="0" r="234" fill="none" stroke="url(#bezel)" stroke-width="2"/>
-<circle cx="0" cy="0" r="229.5" fill="none" stroke="#cbb89a" stroke-width=".8"/>"##,
-    );
+<circle cx="0" cy="0" r="229.5" fill="none" stroke="{divider}" stroke-width=".8"/>"##,
+        divider = palette.sector_divider,
+    )
+    .expect("writing SVG to a String cannot fail");
 
     for (position, &trigram_index) in arrangement.ring().iter().enumerate() {
         let trigram = BAGUA[trigram_index];
@@ -775,18 +942,21 @@ fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f6
         let start = center - 22.5;
         let end = center + 22.5;
         let sector_fill = if position % 2 == 0 {
-            "#fcf8ef"
+            palette.sector_bg
         } else {
-            "#f8f2e6"
+            palette.sector_alt
         };
         write!(
             &mut svg,
-            r##"<path d="{}" fill="{sector_fill}" stroke="#cbb89a" stroke-width="1"/>
-<path d="{}" fill="#f4ede0" stroke="#cbb89a" stroke-width=".85"/>
-<path d="{}" fill="#ede3d1" stroke="#cbb89a" stroke-width=".75"/>"##,
+            r##"<path d="{}" fill="{sector_fill}" stroke="{divider}" stroke-width="1"/>
+<path d="{}" fill="{name_bg}" stroke="{divider}" stroke-width=".85"/>
+<path d="{}" fill="{elem_bg}" stroke="{divider}" stroke-width=".75"/>"##,
             sector_path(144.0, 229.5, start, end),
             sector_path(102.0, 144.0, start, end),
             sector_path(76.0, 102.0, start, end),
+            divider = palette.sector_divider,
+            name_bg = palette.name_bg,
+            elem_bg = palette.elem_bg,
         )
         .expect("writing SVG to a String cannot fail");
 
@@ -797,13 +967,15 @@ fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f6
             if trigram.bits[line_index] {
                 write!(
                     &mut svg,
-                    r##"<rect x="-31" y="{y:.2}" width="62" height="9.5" rx="2" fill="#28211b"/>"##
+                    r##"<rect x="-31" y="{y:.2}" width="62" height="9.5" rx="2" fill="{bar}"/>"##,
+                    bar = palette.bar,
                 )
                 .expect("writing SVG to a String cannot fail");
             } else {
                 write!(
                     &mut svg,
-                    r##"<rect x="-31" y="{y:.2}" width="25" height="9.5" rx="2" fill="#28211b"/><rect x="6" y="{y:.2}" width="25" height="9.5" rx="2" fill="#28211b"/>"##
+                    r##"<rect x="-31" y="{y:.2}" width="25" height="9.5" rx="2" fill="{bar}"/><rect x="6" y="{y:.2}" width="25" height="9.5" rx="2" fill="{bar}"/>"##,
+                    bar = palette.bar,
                 )
                 .expect("writing SVG to a String cannot fail");
             }
@@ -818,15 +990,18 @@ fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f6
         };
         write!(
             &mut svg,
-            r##"<text transform="translate({name_x:.2} {name_y:.2}) rotate({text_rotation:.1})" text-anchor="middle" dominant-baseline="central" font-family="Noto Serif SC, Songti SC, STSong, SimSun, Georgia, serif" fill="#251e18">
-<tspan font-size="19" font-weight="700">{}</tspan><tspan font-size="12" fill="#9a7432" dx="3">·</tspan><tspan font-size="13.5" font-weight="500" fill="#6b5e4f" dx="3">{}</tspan>
-<tspan x="0" dy="11" font-size="7.5" font-family="sans-serif" font-weight="500" letter-spacing=".2" fill="#6b5e4f">{}</tspan></text>"##,
-            trigram.name, trigram.nature, trigram.pinyin_tone
+            r##"<text transform="translate({name_x:.2} {name_y:.2}) rotate({text_rotation:.1})" text-anchor="middle" dominant-baseline="central" font-family="Noto Serif SC, Songti SC, STSong, SimSun, Georgia, serif" fill="{name_text}">
+<tspan font-size="19" font-weight="700">{}</tspan><tspan font-size="12" fill="{gold}" dx="3">·</tspan><tspan font-size="13.5" font-weight="500" fill="{name_sub}" dx="3">{}</tspan>
+<tspan x="0" dy="11" font-size="7.5" font-family="sans-serif" font-weight="500" letter-spacing=".2" fill="{name_sub}">{}</tspan></text>"##,
+            trigram.name, trigram.nature, trigram.pinyin_tone,
+            name_text = palette.name_text,
+            gold = palette.gold,
+            name_sub = palette.name_sub,
         )
         .expect("writing SVG to a String cannot fail");
 
         let (element_x, element_y) = polar_to_cartesian(89.0, center);
-        let color = element_color(trigram.element);
+        let color = element_color(trigram.element, palette);
         write!(
             &mut svg,
             r##"<g transform="translate({element_x:.2} {element_y:.2}) rotate({text_rotation:.1})"><circle cx="-10" cy="0" r="3.2" fill="{color}"/><text x="5" y=".5" text-anchor="middle" dominant-baseline="central" font-family="Noto Serif SC, Songti SC, STSong, SimSun, Georgia, serif" font-size="12" font-weight="600" fill="{color}">{}</text></g>"##,
@@ -835,23 +1010,27 @@ fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f6
         .expect("writing SVG to a String cannot fail");
     }
 
-    svg.push_str(
+    write!(
+        &mut svg,
         r##"<circle cx="0" cy="0" r="144" fill="none" stroke="url(#bezel)" stroke-width="1.3"/>
-<circle cx="0" cy="0" r="102" fill="none" stroke="#cbb89a" stroke-width="1"/>
+<circle cx="0" cy="0" r="102" fill="none" stroke="{divider}" stroke-width="1"/>
 <circle cx="0" cy="0" r="294" fill="url(#faceDepth)" pointer-events="none"/>
 <circle cx="0" cy="0" r="76" fill="url(#bezel)"/>"##,
-    );
+        divider = palette.sector_divider,
+    )
+    .expect("writing SVG to a String cannot fail");
     for index in 0..8 {
         let (x, y) = polar_to_cartesian(74.0, index as f64 * 45.0);
         write!(
             &mut svg,
-            r##"<circle cx="{x:.2}" cy="{y:.2}" r="1.05" fill="#f7f1e5" opacity=".88"/>"##
+            r##"<circle cx="{x:.2}" cy="{y:.2}" r="1.05" fill="{dir_bg}" opacity=".88"/>"##,
+            dir_bg = palette.dir_bg,
         )
         .expect("writing SVG to a String cannot fail");
     }
 
     if let Some(rotation_degrees) = rotation_degrees {
-        append_taiji_svg(&mut svg, rotation_degrees);
+        append_taiji_svg(&mut svg, rotation_degrees, palette);
     }
     svg.push_str("</svg>");
     svg
@@ -885,10 +1064,11 @@ fn render_svg_image(
 fn render_compass_image(
     arrangement: BaguaArrangement,
     rotation_degrees: Option<f64>,
+    style: CompassStyle,
     font_resolver: &resvg::usvg::FontdbResolver,
 ) -> io::Result<DynamicImage> {
     render_svg_image(
-        &render_compass_svg(arrangement, rotation_degrees),
+        &render_compass_svg(arrangement, rotation_degrees, style),
         font_resolver,
     )
 }
@@ -916,10 +1096,11 @@ fn compass_cache_dir() -> PathBuf {
 
 fn render_cached_compass_image(
     arrangement: BaguaArrangement,
+    style: CompassStyle,
     font_resolver: &resvg::usvg::FontdbResolver,
     cache_dir: &Path,
 ) -> io::Result<DynamicImage> {
-    let svg = render_compass_svg(arrangement, None);
+    let svg = render_compass_svg(arrangement, None, style);
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     COMPASS_CACHE_REVISION.hash(&mut hasher);
     svg.hash(&mut hasher);
@@ -969,7 +1150,7 @@ fn render_cached_compass_image(
     Ok(image)
 }
 
-fn render_taiji_svg(rotation_degrees: f64) -> String {
+fn render_taiji_svg(rotation_degrees: f64, style: CompassStyle) -> String {
     let mut svg = String::with_capacity(1_000);
     write!(
         &mut svg,
@@ -983,7 +1164,7 @@ fn render_taiji_svg(rotation_degrees: f64) -> String {
 </defs>"##
     )
     .expect("writing SVG to a String cannot fail");
-    append_taiji_svg(&mut svg, rotation_degrees);
+    append_taiji_svg(&mut svg, rotation_degrees, style.palette());
     svg.push_str("</svg>");
     svg
 }
@@ -991,6 +1172,7 @@ fn render_taiji_svg(rotation_degrees: f64) -> String {
 fn render_compass_frame(
     base: &DynamicImage,
     rotation_degrees: f64,
+    style: CompassStyle,
     font_resolver: &resvg::usvg::FontdbResolver,
 ) -> io::Result<DynamicImage> {
     let compass_size = resvg::tiny_skia::IntSize::from_wh(COMPASS_SVG_SIZE, COMPASS_SVG_SIZE)
@@ -999,7 +1181,8 @@ fn render_compass_frame(
     let mut compass = resvg::tiny_skia::Pixmap::from_vec(base_pixels, compass_size)
         .ok_or_else(|| io::Error::other("could not create compass animation frame"))?;
 
-    let taiji = render_svg_image(&render_taiji_svg(rotation_degrees), font_resolver)?.to_rgba8();
+    let taiji =
+        render_svg_image(&render_taiji_svg(rotation_degrees, style), font_resolver)?.to_rgba8();
     let taiji_size = resvg::tiny_skia::IntSize::from_wh(TAIJI_SVG_SIZE, TAIJI_SVG_SIZE)
         .expect("Taiji SVG dimensions are nonzero");
     let taiji = resvg::tiny_skia::Pixmap::from_vec(taiji.into_raw(), taiji_size)
@@ -1060,7 +1243,11 @@ fn centered_image_area(available: Rect, image_state: &StatefulProtocol) -> Rect 
     )
 }
 
-fn render_chrome(frame: &mut ratatui::Frame<'_>, arrangement: BaguaArrangement) -> Rect {
+fn render_chrome(
+    frame: &mut ratatui::Frame<'_>,
+    arrangement: BaguaArrangement,
+    style: CompassStyle,
+) -> Rect {
     let areas = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -1069,16 +1256,27 @@ fn render_chrome(frame: &mut ratatui::Frame<'_>, arrangement: BaguaArrangement) 
             Constraint::Length(1),
         ])
         .split(frame.area());
+    let palette = style.palette();
+    let title_color = Color::Rgb(
+        palette.accent_rgb.0,
+        palette.accent_rgb.1,
+        palette.accent_rgb.2,
+    );
+    let muted_color = Color::Rgb(
+        palette.muted_rgb.0,
+        palette.muted_rgb.1,
+        palette.muted_rgb.2,
+    );
     frame.render_widget(
-        Paragraph::new(arrangement.title())
+        Paragraph::new(format!("{} · {}", arrangement.title(), style.label()))
             .alignment(Alignment::Center)
-            .style(Style::default().fg(Color::Rgb(216, 180, 106))),
+            .style(Style::default().fg(title_color)),
         areas[0],
     );
     frame.render_widget(
-        Paragraph::new("Tab 切換卦序 · q / Esc / Ctrl-C 退出")
+        Paragraph::new("Tab 切換卦序 · r 紅 / g 綠 / b 黑換色 · q / Esc / Ctrl-C 退出")
             .alignment(Alignment::Center)
-            .style(Style::default().fg(Color::Rgb(110, 98, 85))),
+            .style(Style::default().fg(muted_color)),
         areas[2],
     );
     areas[1]
@@ -1177,6 +1375,7 @@ fn run_interactive() -> io::Result<()> {
 
     let font_resolver = resvg::usvg::FontdbResolver::system();
     let mut arrangement = BaguaArrangement::Xiantian;
+    let mut style = CompassStyle::Red;
     let started = Instant::now();
     let mut next_frame = Instant::now();
     let frame_interval = match picker.protocol_type() {
@@ -1193,22 +1392,35 @@ fn run_interactive() -> io::Result<()> {
         ProtocolType::Halfblocks => unreachable!("unsupported protocol was rejected above"),
     };
     let cache_dir = compass_cache_dir();
-    let compass_images = [
-        render_cached_compass_image(BaguaArrangement::Xiantian, &font_resolver, &cache_dir)?,
-        render_cached_compass_image(BaguaArrangement::Wenwang, &font_resolver, &cache_dir)?,
-    ];
+    let mut compass_images: [[Option<DynamicImage>; 3]; 2] =
+        std::array::from_fn(|_| std::array::from_fn(|_| None));
+    for current_arrangement in [BaguaArrangement::Xiantian, BaguaArrangement::Wenwang] {
+        compass_images[current_arrangement.index()][style.index()] = Some(
+            render_cached_compass_image(current_arrangement, style, &font_resolver, &cache_dir)?,
+        );
+    }
     loop {
         let now = Instant::now();
         if now >= next_frame {
             let rotation_degrees = started.elapsed().as_secs_f64() * 10.0 % 360.0;
+            let image_slot = &mut compass_images[arrangement.index()][style.index()];
+            if image_slot.is_none() {
+                *image_slot = Some(render_cached_compass_image(
+                    arrangement,
+                    style,
+                    &font_resolver,
+                    &cache_dir,
+                )?);
+            }
             let image = render_compass_frame(
-                &compass_images[arrangement.index()],
+                image_slot.as_ref().expect("compass image was just loaded"),
                 rotation_degrees,
+                style,
                 &font_resolver,
             )?;
             let mut image_state = new_frame_protocol(&picker, image, compass_kitty_id);
             terminal.draw(|frame| {
-                let available = render_chrome(frame, arrangement);
+                let available = render_chrome(frame, arrangement, style);
                 let image_area = centered_image_area(available, &image_state);
                 frame.render_stateful_widget(
                     StatefulImage::new().resize(Resize::Fit(None)),
@@ -1223,14 +1435,28 @@ fn run_interactive() -> io::Result<()> {
         if event::poll(next_frame.saturating_duration_since(Instant::now()))? {
             if let Event::Key(key) = event::read()? {
                 if key.kind == KeyEventKind::Press {
-                    if key.code == KeyCode::Tab {
-                        arrangement = arrangement.toggle();
-                        next_frame = Instant::now();
-                    } else if matches!(key.code, KeyCode::Char('q') | KeyCode::Esc)
-                        || (key.code == KeyCode::Char('c')
-                            && key.modifiers.contains(KeyModifiers::CONTROL))
-                    {
-                        break;
+                    match key.code {
+                        KeyCode::Tab => {
+                            arrangement = arrangement.toggle();
+                            next_frame = Instant::now();
+                        }
+                        KeyCode::Esc => break,
+                        KeyCode::Char(character) => {
+                            let character = character.to_ascii_lowercase();
+                            if character == 'q'
+                                || (character == 'c'
+                                    && key.modifiers.contains(KeyModifiers::CONTROL))
+                            {
+                                break;
+                            }
+                            if let Some(selected_style) = CompassStyle::from_key(character) {
+                                if style != selected_style {
+                                    style = selected_style;
+                                    next_frame = Instant::now();
+                                }
+                            }
+                        }
+                        _ => {}
                     }
                 }
             }
@@ -1507,8 +1733,9 @@ mod tests {
 
     #[test]
     fn compass_animation_rotates_only_the_taiji() {
-        let still = render_compass_svg(BaguaArrangement::Xiantian, Some(0.0));
-        let rotating = render_compass_svg(BaguaArrangement::Xiantian, Some(180.0));
+        let still = render_compass_svg(BaguaArrangement::Xiantian, Some(0.0), CompassStyle::Red);
+        let rotating =
+            render_compass_svg(BaguaArrangement::Xiantian, Some(180.0), CompassStyle::Red);
         let still_rotation = r#"id="taiji" transform="rotate(0.00)""#;
         let rotating_rotation = r#"id="taiji" transform="rotate(180.00)""#;
 
@@ -1524,11 +1751,30 @@ mod tests {
     }
 
     #[test]
+    fn compass_style_keys_select_distinct_palettes() {
+        assert_eq!(CompassStyle::from_key('r'), Some(CompassStyle::Red));
+        assert_eq!(CompassStyle::from_key('G'), Some(CompassStyle::Green));
+        assert_eq!(CompassStyle::from_key('b'), Some(CompassStyle::Black));
+        assert_eq!(CompassStyle::from_key('x'), None);
+
+        let red = render_compass_svg(BaguaArrangement::Xiantian, None, CompassStyle::Red);
+        let green = render_compass_svg(BaguaArrangement::Xiantian, None, CompassStyle::Green);
+        let black = render_compass_svg(BaguaArrangement::Xiantian, None, CompassStyle::Black);
+        assert_ne!(red, green);
+        assert_ne!(green, black);
+        assert!(green.contains("#2c4a46"));
+        assert!(black.contains("#191713"));
+        assert!(render_taiji_svg(0.0, CompassStyle::Green).contains("#1f2220"));
+        assert!(render_taiji_svg(0.0, CompassStyle::Black).contains("#b93f30"));
+    }
+
+    #[test]
     fn compass_svg_rasterizes_to_a_transparent_square_image() {
         let font_resolver = resvg::usvg::FontdbResolver::system();
         let image = render_compass_image(
             BaguaArrangement::Xiantian,
             Some(0.0),
+            CompassStyle::Red,
             &font_resolver,
         )
         .unwrap()
@@ -1547,14 +1793,25 @@ mod tests {
     #[test]
     fn compass_animation_keeps_the_center_in_one_full_frame() {
         let font_resolver = resvg::usvg::FontdbResolver::system();
-        let base = render_compass_image(BaguaArrangement::Xiantian, None, &font_resolver).unwrap();
+        let base = render_compass_image(
+            BaguaArrangement::Xiantian,
+            None,
+            CompassStyle::Red,
+            &font_resolver,
+        )
+        .unwrap();
         let still = base.to_rgba8();
-        let animated = render_compass_frame(&base, 137.0, &font_resolver)
+        let animated = render_compass_frame(&base, 137.0, CompassStyle::Red, &font_resolver)
             .unwrap()
             .to_rgba8();
-        let direct = render_compass_image(BaguaArrangement::Xiantian, Some(137.0), &font_resolver)
-            .unwrap()
-            .to_rgba8();
+        let direct = render_compass_image(
+            BaguaArrangement::Xiantian,
+            Some(137.0),
+            CompassStyle::Red,
+            &font_resolver,
+        )
+        .unwrap()
+        .to_rgba8();
         assert_eq!(animated.dimensions(), (COMPASS_SVG_SIZE, COMPASS_SVG_SIZE));
         let different_pixels = animated
             .pixels()
@@ -1593,6 +1850,7 @@ mod tests {
         let font_resolver = resvg::usvg::FontdbResolver::system();
         let rendered = render_cached_compass_image(
             BaguaArrangement::Xiantian,
+            CompassStyle::Red,
             &font_resolver,
             &cache_dir,
         )
@@ -1600,6 +1858,7 @@ mod tests {
         .to_rgba8();
         let cached = render_cached_compass_image(
             BaguaArrangement::Xiantian,
+            CompassStyle::Red,
             &font_resolver,
             &cache_dir,
         )
@@ -1624,8 +1883,8 @@ mod tests {
             BaguaArrangement::Xiantian
         );
 
-        let xiantian = render_compass_svg(BaguaArrangement::Xiantian, None);
-        let wenwang = render_compass_svg(BaguaArrangement::Wenwang, None);
+        let xiantian = render_compass_svg(BaguaArrangement::Xiantian, None, CompassStyle::Red);
+        let wenwang = render_compass_svg(BaguaArrangement::Wenwang, None, CompassStyle::Red);
         let positions = |svg: &str, order: &[usize; 8]| {
             order.map(|index| {
                 let name = BAGUA[index].name;
