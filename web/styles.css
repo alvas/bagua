@@ -685,6 +685,21 @@ body {
   line-height: 1.8;
 }
 
+.yarrow-classic ruby rt,
+.view-header h2 ruby rt {
+  color: var(--accent);
+  font-family: var(--sans);
+  font-size: 0.62em;
+  font-weight: 500;
+}
+
+.yarrow-pronunciation {
+  margin: -10px 0 16px;
+  color: var(--accent);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
 .yarrow-note {
   margin: -6px 0 16px;
   color: var(--text-subtle, var(--text-muted));
