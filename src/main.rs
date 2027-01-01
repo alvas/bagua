@@ -613,8 +613,7 @@ fn run() -> Result<(), String> {
 }
 
 const COMPASS_SVG_SIZE: u32 = 900;
-const TAIJI_SVG_SIZE: u32 = 152;
-const TAIJI_VIEWBOX_SIZE: f64 = 152.0;
+const TAIJI_SVG_SIZE: u32 = 228;
 const TAIJI_COMPOSITE_SIZE: u32 = 228;
 
 fn polar_to_cartesian(radius: f64, angle_degrees: f64) -> (f64, f64) {
@@ -657,25 +656,6 @@ fn append_taiji_svg(svg: &mut String, rotation_degrees: f64) {
 <circle cx="0" cy="0" r="71.6" fill="none" stroke="#967030" stroke-width="1.2"/>"##
     )
     .expect("writing SVG to a String cannot fail");
-}
-
-fn render_taiji_svg(rotation_degrees: f64) -> String {
-    let mut svg = String::with_capacity(1_000);
-    write!(
-        &mut svg,
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{TAIJI_SVG_SIZE}" height="{TAIJI_SVG_SIZE}" viewBox="-76 -76 152 152">
-<defs>
-  <radialGradient id="taijiSheen" cx="-23.6" cy="-30" r="103" gradientUnits="userSpaceOnUse">
-    <stop offset="0%" stop-color="#fff" stop-opacity=".16"/>
-    <stop offset="65%" stop-color="#fff" stop-opacity="0"/>
-    <stop offset="100%" stop-color="#000" stop-opacity=".14"/>
-  </radialGradient>
-</defs>"##
-    )
-    .expect("writing SVG to a String cannot fail");
-    append_taiji_svg(&mut svg, rotation_degrees);
-    svg.push_str("</svg>");
-    svg
 }
 
 fn render_compass_svg(arrangement: BaguaArrangement, rotation_degrees: Option<f64>) -> String {
@@ -908,92 +888,55 @@ fn render_compass_image(
     )
 }
 
-fn render_taiji_image(
+fn render_taiji_svg(rotation_degrees: f64) -> String {
+    let mut svg = String::with_capacity(1_000);
+    write!(
+        &mut svg,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{TAIJI_SVG_SIZE}" height="{TAIJI_SVG_SIZE}" viewBox="-76 -76 152 152">
+<defs>
+  <radialGradient id="taijiSheen" cx="-23.6" cy="-30" r="103" gradientUnits="userSpaceOnUse">
+    <stop offset="0%" stop-color="#fff" stop-opacity=".16"/>
+    <stop offset="65%" stop-color="#fff" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#000" stop-opacity=".14"/>
+  </radialGradient>
+</defs>"##
+    )
+    .expect("writing SVG to a String cannot fail");
+    append_taiji_svg(&mut svg, rotation_degrees);
+    svg.push_str("</svg>");
+    svg
+}
+
+fn render_compass_frame(
+    base: &DynamicImage,
     rotation_degrees: f64,
     font_resolver: &resvg::usvg::FontdbResolver,
 ) -> io::Result<DynamicImage> {
-    render_svg_image(&render_taiji_svg(rotation_degrees), font_resolver)
-}
+    let compass_size = resvg::tiny_skia::IntSize::from_wh(COMPASS_SVG_SIZE, COMPASS_SVG_SIZE)
+        .expect("compass SVG dimensions are nonzero");
+    let base_pixels = base.to_rgba8().into_raw();
+    let mut compass = resvg::tiny_skia::Pixmap::from_vec(base_pixels, compass_size)
+        .ok_or_else(|| io::Error::other("could not create compass animation frame"))?;
 
-struct TaijiRenderer {
-    source: resvg::tiny_skia::Pixmap,
-    backgrounds: [image::RgbaImage; 2],
-}
+    let taiji = render_svg_image(&render_taiji_svg(rotation_degrees), font_resolver)?.to_rgba8();
+    let taiji_size = resvg::tiny_skia::IntSize::from_wh(TAIJI_SVG_SIZE, TAIJI_SVG_SIZE)
+        .expect("Taiji SVG dimensions are nonzero");
+    let taiji = resvg::tiny_skia::Pixmap::from_vec(taiji.into_raw(), taiji_size)
+        .ok_or_else(|| io::Error::other("could not create Taiji image pixels"))?;
+    let offset = ((COMPASS_SVG_SIZE - TAIJI_COMPOSITE_SIZE) / 2) as i32;
+    compass.draw_pixmap(
+        offset,
+        offset,
+        taiji.as_ref(),
+        &Default::default(),
+        Default::default(),
+        None,
+    );
 
-impl TaijiRenderer {
-    fn new(
-        font_resolver: &resvg::usvg::FontdbResolver,
-        compass_images: &[DynamicImage; 2],
-    ) -> io::Result<Self> {
-        let source = render_taiji_image(0.0, font_resolver)?.to_rgba8();
-        let size = resvg::tiny_skia::IntSize::from_wh(TAIJI_SVG_SIZE, TAIJI_SVG_SIZE)
-            .expect("Taiji SVG dimensions are nonzero");
-        let source = resvg::tiny_skia::Pixmap::from_vec(source.into_raw(), size)
-            .ok_or_else(|| io::Error::other("could not create Taiji animation source"))?;
-        let offset = (COMPASS_SVG_SIZE - TAIJI_COMPOSITE_SIZE) / 2;
-        let crop_background = |image: &DynamicImage| {
-            let image = image.to_rgba8();
-            let crop = image::imageops::crop_imm(
-                &image,
-                offset,
-                offset,
-                TAIJI_COMPOSITE_SIZE,
-                TAIJI_COMPOSITE_SIZE,
-            )
-            .to_image();
-            image::imageops::resize(
-                &crop,
-                TAIJI_SVG_SIZE,
-                TAIJI_SVG_SIZE,
-                image::imageops::FilterType::Lanczos3,
-            )
-        };
-        let backgrounds = [
-            crop_background(&compass_images[0]),
-            crop_background(&compass_images[1]),
-        ];
-        Ok(Self {
-            source,
-            backgrounds,
-        })
-    }
-
-    fn render(
-        &self,
-        rotation_degrees: f64,
-        arrangement: BaguaArrangement,
-    ) -> io::Result<DynamicImage> {
-        let mut pixmap = resvg::tiny_skia::Pixmap::new(TAIJI_SVG_SIZE, TAIJI_SVG_SIZE)
-            .ok_or_else(|| io::Error::other("could not allocate Taiji animation frame"))?;
-        let center = TAIJI_SVG_SIZE as f32 / 2.0;
-        pixmap.draw_pixmap(
-            0,
-            0,
-            self.source.as_ref(),
-            &resvg::tiny_skia::PixmapPaint {
-                quality: resvg::tiny_skia::FilterQuality::Bilinear,
-                ..Default::default()
-            },
-            resvg::tiny_skia::Transform::from_rotate_at(
-                rotation_degrees as f32,
-                center,
-                center,
-            ),
-            None,
-        );
-        let taiji = image::RgbaImage::from_raw(
-            TAIJI_SVG_SIZE,
-            TAIJI_SVG_SIZE,
-            pixmap.data().to_vec(),
-        )
-        .ok_or_else(|| io::Error::other("could not create Taiji animation pixels"))?;
-        let mut composite = self.backgrounds[arrangement.index()].clone();
-        image::imageops::overlay(&mut composite, &taiji, 0, 0);
-        for pixel in composite.pixels_mut() {
-            pixel.0[3] = u8::MAX;
-        }
-        Ok(DynamicImage::ImageRgba8(composite))
-    }
+    let image =
+        image::RgbaImage::from_raw(COMPASS_SVG_SIZE, COMPASS_SVG_SIZE, compass.data().to_vec())
+            .ok_or_else(|| io::Error::other("could not create composed compass pixels"))?;
+    Ok(DynamicImage::ImageRgba8(image))
 }
 
 fn new_frame_protocol(
@@ -1033,25 +976,6 @@ fn centered_image_area(available: Rect, image_state: &StatefulProtocol) -> Rect 
         available.y + available.height.saturating_sub(image_size.height) / 2,
         image_size.width,
         image_size.height,
-    )
-}
-
-fn taiji_overlay_area(compass: Rect) -> Rect {
-    if compass.width == 0 || compass.height == 0 {
-        return Rect::new(compass.x, compass.y, 0, 0);
-    }
-    let ratio = TAIJI_VIEWBOX_SIZE / 600.0;
-    let width = ((f64::from(compass.width) * ratio).round() as u16)
-        .max(1)
-        .min(compass.width);
-    let height = ((f64::from(compass.height) * ratio).round() as u16)
-        .max(1)
-        .min(compass.height);
-    Rect::new(
-        compass.x + (compass.width - width) / 2,
-        compass.y + (compass.height - height) / 2,
-        width,
-        height,
     )
 }
 
@@ -1141,11 +1065,16 @@ fn run_interactive() -> io::Result<()> {
     }
 
     let _terminal_session = TerminalSession::enter()?;
-    let picker = Picker::from_query_stdio_with_options(QueryStdioOptions {
+    let mut query_options = QueryStdioOptions {
         kitty_compression: true,
         ..Default::default()
-    })
-    .map_err(|error| io::Error::other(format!("could not detect terminal graphics: {error}")))?;
+    };
+    #[cfg(not(windows))]
+    {
+        query_options.kitty_shared_memory_object = QueryStdioOptions::probe_kitty_smo();
+    }
+    let picker = Picker::from_query_stdio_with_options(query_options)
+        .map_err(|error| io::Error::other(format!("could not detect terminal graphics: {error}")))?;
     if picker.protocol_type() == ProtocolType::Halfblocks {
         return Err(io::Error::new(
             io::ErrorKind::Unsupported,
@@ -1153,111 +1082,58 @@ fn run_interactive() -> io::Result<()> {
         ));
     }
 
-    let (compass_kitty_id, taiji_kitty_id) = if picker.protocol_type() == ProtocolType::Kitty {
-        (Some(create_kitty_image_id()?), Some(create_kitty_image_id()?))
+    let compass_kitty_id = if picker.protocol_type() == ProtocolType::Kitty {
+        Some(create_kitty_image_id()?)
     } else {
-        (None, None)
+        None
     };
-    let _kitty_image_cleanup = KittyImageCleanup(
-        [compass_kitty_id, taiji_kitty_id]
-            .into_iter()
-            .flatten()
-            .collect(),
-    );
+    let _kitty_image_cleanup =
+        KittyImageCleanup(compass_kitty_id.into_iter().collect());
     let backend = CrosstermBackend::new(io::stdout());
     let mut terminal = Terminal::new(backend)?;
     terminal.clear()?;
 
     let font_resolver = resvg::usvg::FontdbResolver::system();
-    let compass_images = if picker.protocol_type() == ProtocolType::Kitty {
-        Some([
-            render_compass_image(BaguaArrangement::Xiantian, None, &font_resolver)?,
-            render_compass_image(BaguaArrangement::Wenwang, None, &font_resolver)?,
-        ])
-    } else {
-        None
-    };
-    let taiji_renderer = compass_images
-        .as_ref()
-        .map(|images| TaijiRenderer::new(&font_resolver, images))
-        .transpose()?;
     let mut arrangement = BaguaArrangement::Xiantian;
-    let mut compass_state = compass_images.as_ref().map(|images| {
-        new_frame_protocol(
-            &picker,
-            images[arrangement.index()].clone(),
-            compass_kitty_id,
-        )
-    });
     let started = Instant::now();
     let mut next_frame = Instant::now();
     let frame_interval = match picker.protocol_type() {
         ProtocolType::Kitty
             if picker
                 .capabilities()
-                .contains(&Capability::KittyCompression) =>
+                .contains(&Capability::KittySharedMemory) =>
         {
             Duration::from_millis(16)
         }
-        ProtocolType::Kitty => Duration::from_millis(33),
+        ProtocolType::Kitty => Duration::from_millis(50),
         ProtocolType::Iterm2 => Duration::from_millis(33),
         ProtocolType::Sixel => Duration::from_millis(50),
         ProtocolType::Halfblocks => unreachable!("unsupported protocol was rejected above"),
     };
+    let compass_images = [
+        render_compass_image(BaguaArrangement::Xiantian, None, &font_resolver)?,
+        render_compass_image(BaguaArrangement::Wenwang, None, &font_resolver)?,
+    ];
     loop {
         let now = Instant::now();
         if now >= next_frame {
             let rotation_degrees = started.elapsed().as_secs_f64() * 10.0 % 360.0;
-            if picker.protocol_type() == ProtocolType::Kitty {
-                let base_state = compass_state
-                    .as_mut()
-                    .expect("Kitty mode initializes the static compass state");
-                let mut taiji_state = new_frame_protocol(
-                    &picker,
-                    taiji_renderer
-                        .as_ref()
-                        .expect("Kitty mode initializes the Taiji renderer")
-                        .render(rotation_degrees, arrangement)?,
-                    taiji_kitty_id,
+            let image = render_compass_frame(
+                &compass_images[arrangement.index()],
+                rotation_degrees,
+                &font_resolver,
+            )?;
+            let mut image_state = new_frame_protocol(&picker, image, compass_kitty_id);
+            terminal.draw(|frame| {
+                let available = render_chrome(frame, arrangement);
+                let image_area = centered_image_area(available, &image_state);
+                frame.render_stateful_widget(
+                    StatefulImage::new().resize(Resize::Fit(None)),
+                    image_area,
+                    &mut image_state,
                 );
-                terminal.draw(|frame| {
-                    let available = render_chrome(frame, arrangement);
-                    let compass_area = centered_image_area(available, base_state);
-                    if compass_area.width > 0 && compass_area.height > 0 {
-                        frame.render_stateful_widget(
-                            StatefulImage::new().resize(Resize::Fit(None)),
-                            compass_area,
-                            base_state,
-                        );
-                        let overlay_bounds = taiji_overlay_area(compass_area);
-                        let taiji_area = centered_image_area(overlay_bounds, &taiji_state);
-                        frame.render_stateful_widget(
-                            StatefulImage::new().resize(Resize::Fit(None)),
-                            taiji_area,
-                            &mut taiji_state,
-                        );
-                    }
-                })?;
-                check_encoding_result(base_state)?;
-                check_encoding_result(&mut taiji_state)?;
-            } else {
-                let image = render_compass_image(
-                    arrangement,
-                    Some(rotation_degrees),
-                    &font_resolver,
-                )?;
-                let mut image_state = new_frame_protocol(&picker, image, None);
-                terminal.draw(|frame| {
-                    let available = render_chrome(frame, arrangement);
-                    let image_area = centered_image_area(available, &image_state);
-                    frame.render_stateful_widget(
-                        StatefulImage::new().resize(Resize::Fit(None)),
-                        image_area,
-                        &mut image_state,
-                    );
-                })?;
-                check_encoding_result(&mut image_state)?;
-            }
+            })?;
+            check_encoding_result(&mut image_state)?;
             next_frame = Instant::now() + frame_interval;
         }
 
@@ -1266,13 +1142,6 @@ fn run_interactive() -> io::Result<()> {
                 if key.kind == KeyEventKind::Press {
                     if key.code == KeyCode::Tab {
                         arrangement = arrangement.toggle();
-                        if let Some(images) = &compass_images {
-                            compass_state = Some(new_frame_protocol(
-                                &picker,
-                                images[arrangement.index()].clone(),
-                                compass_kitty_id,
-                            ));
-                        }
                         next_frame = Instant::now();
                     } else if matches!(key.code, KeyCode::Char('q') | KeyCode::Esc)
                         || (key.code == KeyCode::Char('c')
@@ -1593,103 +1462,40 @@ mod tests {
     }
 
     #[test]
-    fn taiji_overlay_composes_to_the_same_compass_frame() {
+    fn compass_animation_keeps_the_center_in_one_full_frame() {
         let font_resolver = resvg::usvg::FontdbResolver::system();
-        let mut layered = render_compass_image(BaguaArrangement::Xiantian, None, &font_resolver)
+        let base = render_compass_image(BaguaArrangement::Xiantian, None, &font_resolver).unwrap();
+        let still = base.to_rgba8();
+        let animated = render_compass_frame(&base, 137.0, &font_resolver)
             .unwrap()
             .to_rgba8();
-        let base = layered.clone();
-        let compass_images = [
-            DynamicImage::ImageRgba8(base.clone()),
-            render_compass_image(BaguaArrangement::Wenwang, None, &font_resolver).unwrap(),
-        ];
-        let taiji = TaijiRenderer::new(&font_resolver, &compass_images)
-            .unwrap()
-            .render(137.0, BaguaArrangement::Xiantian)
+        let direct = render_compass_image(BaguaArrangement::Xiantian, Some(137.0), &font_resolver)
             .unwrap()
             .to_rgba8();
-            assert_eq!(taiji.dimensions(), (TAIJI_SVG_SIZE, TAIJI_SVG_SIZE));
-        assert!(taiji.pixels().all(|pixel| pixel.0[3] == u8::MAX));
-            let offset = (COMPASS_SVG_SIZE - TAIJI_COMPOSITE_SIZE) / 2;
-            let background_crop = image::imageops::crop_imm(
-                &base,
-                offset,
-                offset,
-                TAIJI_COMPOSITE_SIZE,
-                TAIJI_COMPOSITE_SIZE,
-            )
-            .to_image();
-            let background_crop = image::imageops::resize(
-                &background_crop,
-                TAIJI_SVG_SIZE,
-                TAIJI_SVG_SIZE,
-                image::imageops::FilterType::Lanczos3,
-            );
-            for (x, y) in [
-                (0, 0),
-                (TAIJI_SVG_SIZE - 1, 0),
-                (0, TAIJI_SVG_SIZE - 1),
-                (TAIJI_SVG_SIZE - 1, TAIJI_SVG_SIZE - 1),
-            ] {
-                assert_eq!(
-                    &taiji.get_pixel(x, y).0[..3],
-                    &background_crop.get_pixel(x, y).0[..3]
+        assert_eq!(animated.dimensions(), (COMPASS_SVG_SIZE, COMPASS_SVG_SIZE));
+        let different_pixels = animated
+            .pixels()
+            .zip(direct.pixels())
+            .filter(|(composed, rendered)| composed != rendered)
+            .count();
+        assert!(
+            different_pixels <= 1_000,
+            "tiled Taiji rendering differs at {different_pixels} pixels"
+        );
+        assert_eq!(animated.get_pixel(0, 0), still.get_pixel(0, 0));
+        assert_ne!(animated.get_pixel(450, 400), still.get_pixel(450, 400));
+
+        let center_radius = (f64::from(COMPASS_SVG_SIZE) * 76.0 / 600.0).round() as u32;
+        let center = COMPASS_SVG_SIZE / 2;
+        for y in center - center_radius..=center + center_radius {
+            for x in center - center_radius..=center + center_radius {
+                assert_ne!(
+                    animated.get_pixel(x, y).0[3],
+                    0,
+                    "transparent hole at ({x}, {y})"
                 );
             }
-            let taiji = image::imageops::resize(
-                &taiji,
-                TAIJI_COMPOSITE_SIZE,
-                TAIJI_COMPOSITE_SIZE,
-                image::imageops::FilterType::Lanczos3,
-            );
-            image::imageops::overlay(
-                &mut layered,
-                &taiji,
-                i64::from(offset),
-                i64::from(offset),
-            );
-
-        let complete = render_compass_image(
-            BaguaArrangement::Xiantian,
-            Some(137.0),
-            &font_resolver,
-        )
-        .unwrap()
-        .to_rgba8();
-        let offset = (COMPASS_SVG_SIZE - TAIJI_COMPOSITE_SIZE) / 2;
-        let outside_overlay_differs = (0..COMPASS_SVG_SIZE).any(|y| {
-            (0..COMPASS_SVG_SIZE).any(|x| {
-                let outside_overlay = x < offset
-                    || x >= offset + TAIJI_COMPOSITE_SIZE
-                    || y < offset
-                    || y >= offset + TAIJI_COMPOSITE_SIZE;
-                outside_overlay && layered.get_pixel(x, y) != complete.get_pixel(x, y)
-            })
-        });
-        assert!(!outside_overlay_differs);
-        assert_ne!(layered.get_pixel(450, 400), base.get_pixel(450, 400));
-        assert_ne!(layered.get_pixel(450, 500), base.get_pixel(450, 500));
-    }
-
-    #[test]
-    fn cached_taiji_renderer_rotates_the_sprite() {
-        let font_resolver = resvg::usvg::FontdbResolver::system();
-        let compass_images = [
-            render_compass_image(BaguaArrangement::Xiantian, None, &font_resolver).unwrap(),
-            render_compass_image(BaguaArrangement::Wenwang, None, &font_resolver).unwrap(),
-        ];
-        let renderer = TaijiRenderer::new(&font_resolver, &compass_images).unwrap();
-        let still = renderer
-            .render(0.0, BaguaArrangement::Xiantian)
-            .unwrap()
-            .to_rgba8();
-        let rotated = renderer
-            .render(180.0, BaguaArrangement::Xiantian)
-            .unwrap()
-            .to_rgba8();
-
-        assert_eq!(still.dimensions(), (TAIJI_SVG_SIZE, TAIJI_SVG_SIZE));
-        assert_ne!(still, rotated);
+        }
     }
 
     #[test]
