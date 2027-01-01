@@ -279,15 +279,27 @@
 
   // --- Theme ---
   const themeChoices = document.querySelectorAll('[data-theme-choice]');
+  const siteFavicon = document.getElementById('siteFavicon');
+  function updateFavicon(button) {
+    const swatch = getComputedStyle(button);
+    const light = swatch.getPropertyValue('--swatch-taiji-light').trim();
+    const dark = swatch.getPropertyValue('--swatch-taiji-dark').trim();
+    const ring = swatch.getPropertyValue('--swatch-ring').trim();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="${light}"/><path d="M32 3a29 29 0 0 1 0 58 14.5 14.5 0 0 1 0-29 14.5 14.5 0 0 0 0-29Z" fill="${dark}"/><circle cx="32" cy="17.5" r="4" fill="${dark}"/><circle cx="32" cy="46.5" r="4" fill="${light}"/><circle cx="32" cy="32" r="29" fill="none" stroke="${ring}" stroke-width="2"/></svg>`;
+    siteFavicon.href = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  }
   function applyTheme(theme) {
     if (!['light', 'ink', 'dark'].includes(theme)) theme = 'light';
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('bagua-theme', theme);
+    const selectedButton = Array.from(themeChoices).find((button) => button.dataset.themeChoice === theme);
+    if (!selectedButton) throw new Error(`Missing palette control for theme: ${theme}`);
     themeChoices.forEach((button) => {
       const selected = button.dataset.themeChoice === theme;
       button.classList.toggle('active', selected);
       button.setAttribute('aria-pressed', String(selected));
     });
+    updateFavicon(selectedButton);
   }
   applyTheme(localStorage.getItem('bagua-theme') || 'light');
   themeChoices.forEach((button) => button.addEventListener('click', () => applyTheme(button.dataset.themeChoice)));
@@ -295,10 +307,14 @@
   // --- Navigation ---
   const tabs = document.querySelectorAll('.tab');
   const views = document.querySelectorAll('.view');
+  const viewNames = new Set(Array.from(tabs, (tab) => tab.dataset.view));
   function switchView(name) {
-    tabs.forEach((t) => t.classList.toggle('active', t.dataset.view === name));
-    views.forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
+    const selectedView = viewNames.has(name) ? name : 'compass';
+    tabs.forEach((t) => t.classList.toggle('active', t.dataset.view === selectedView));
+    views.forEach((v) => v.classList.toggle('active', v.id === `view-${selectedView}`));
+    localStorage.setItem('bagua-view', selectedView);
   }
+  switchView(localStorage.getItem('bagua-view') || 'compass');
   tabs.forEach((t) => t.addEventListener('click', () => switchView(t.dataset.view)));
   document.getElementById('brandHome').addEventListener('click', () => switchView('compass'));
 
@@ -763,6 +779,7 @@
   const resetDivineBtn = document.getElementById('resetDivineBtn');
   const tossProgress = document.getElementById('tossProgress');
   const divineResult = document.getElementById('divineResult');
+  const divinePreview = document.getElementById('divinePreview');
   const yarrowVisual = document.getElementById('yarrowVisual');
   const yarrowCount = document.getElementById('yarrowCount');
   const yarrowChangeCount = document.getElementById('yarrowChangeCount');
@@ -888,12 +905,8 @@
 
   function renderDivineResult() {
     if (state.divineLines.length === 0 && state.yarrowChanges.length === 0) {
-      divineResult.innerHTML = `
-        <div class="divine-empty">
-          <strong>卦象将在此呈现</strong>
-          <p class="muted">完成十八变后，显示本卦、动爻与之卦。</p>
-        </div>
-      `;
+      divinePreview.innerHTML = '<p class="yarrow-preview-empty">卦象与爻辞将在此显示。</p>';
+      divineResult.innerHTML = '';
       return;
     }
 
@@ -905,16 +918,23 @@
 
     if (state.divineLines.length < 6) {
       const partialBits = state.divineLines.map((l) => (l.val === 7 || l.val === 9 ? 1 : 0));
-      divineResult.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;gap:1rem;">
-          ${renderYaoStack(partialBits, { large: true })}
-          <div style="display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;">${lineDesc}</div>
-          ${state.yarrowChanges.length > 0 ? `<p class="muted">第${state.divineLines.length + 1}爻尚在演变；再完成 ${3 - state.yarrowChanges.length} 变即可定爻。</p>` : ''}
+      divinePreview.innerHTML = `
+        <div class="yarrow-preview-progress">
+          <div>
+            <strong>${state.divineLines.length > 0 ? `已成 ${state.divineLines.length} 爻` : `正在演第 ${state.divineLines.length + 1} 爻`}</strong>
+            ${lineDesc ? `<div class="yarrow-preview-lines">${lineDesc}</div>` : ''}
+          </div>
+          ${partialBits.length > 0 ? renderYaoStack(partialBits) : '<span class="yarrow-preview-pending">三变成爻</span>'}
         </div>
+        <p class="yarrow-preview-note">${state.yarrowChanges.length > 0
+          ? `第${state.divineLines.length + 1}爻进行中 · 再演 ${3 - state.yarrowChanges.length} 变`
+          : '完成十八变后，呈现本卦与之卦。'}</p>
       `;
+      divineResult.innerHTML = '';
       return;
     }
 
+    divinePreview.innerHTML = '<p class="yarrow-preview-done">六爻已成 · 本卦与之卦见下方</p>';
     const baseBits = state.divineLines.map((l) => (l.val === 7 || l.val === 9 ? 1 : 0));
     const changingMask = state.divineLines.map((l) => l.val === 6 || l.val === 9);
     const hasChanging = changingMask.some(Boolean);

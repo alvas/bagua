@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>八卦 · 周易交互典籍 | Bagua &amp; Zhouyi</title>
+  <link id="siteFavicon" rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -110,10 +111,12 @@
 
       <div class="divine-stage card">
         <div class="yarrow-method-strip">
-          <div class="yarrow-seal" aria-hidden="true">蓍</div>
-          <div class="yarrow-method-heading">
-            <span>大衍蓍法</span>
-            <strong>五十置一 · 以四十九策演卦</strong>
+          <div class="yarrow-method-identity">
+            <div class="yarrow-seal" aria-hidden="true">蓍</div>
+            <div class="yarrow-method-heading">
+              <span>大衍蓍法</span>
+              <strong>五十置一 · 以四十九策演卦</strong>
+            </div>
           </div>
           <ol class="yarrow-steps">
             <li><span>起蓍</span><strong>用四十九策</strong></li>
@@ -139,6 +142,7 @@
               <button id="tossAllBtn" class="btn secondary">一键完成六爻</button>
               <button id="resetDivineBtn" class="btn ghost">重新起卦</button>
             </div>
+            <div id="divinePreview" class="yarrow-preview"></div>
           </div>
         </div>
 
