@@ -19,7 +19,6 @@
     <nav class="tabs" aria-label="主导航">
       <button class="tab active" data-view="compass">八卦罗盘</button>
       <button class="tab" data-view="hexagrams">六十四卦</button>
-      <button class="tab" data-view="composer">合卦实验室</button>
       <button class="tab" data-view="divine">起卦问易</button>
     </nav>
 
@@ -85,36 +84,7 @@
       <div id="hexagramGrid" class="hex-grid"></div>
     </section>
 
-    <!-- 3. 合卦实验室 -->
-    <section id="view-composer" class="view">
-      <div class="view-header">
-        <div>
-          <h2>合卦实验室 · 玩转重卦</h2>
-          <p class="muted">选择上卦与下卦，或直接点击六爻切换阴阳，探索卦象变化与错综互卦。</p>
-        </div>
-      </div>
-
-      <div class="composer-layout">
-        <div class="card composer-controls">
-          <div class="control-group">
-            <label>上卦（外卦）</label>
-            <div id="upperPicker" class="trigram-picker"></div>
-          </div>
-          <div class="control-group">
-            <label>下卦（内卦）</label>
-            <div id="lowerPicker" class="trigram-picker"></div>
-          </div>
-          <div class="control-group">
-            <label>六爻交互（点击单爻翻转阴阳）</label>
-            <div id="interactiveLines" class="interactive-lines"></div>
-          </div>
-        </div>
-
-        <div id="composerResult" class="card composer-result"></div>
-      </div>
-    </section>
-
-    <!-- 4. 起卦问易 -->
+    <!-- 3. 起卦问易 -->
     <section id="view-divine" class="view">
       <div class="view-header">
         <div>

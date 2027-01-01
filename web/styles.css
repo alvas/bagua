@@ -550,85 +550,6 @@ body {
   background: var(--accent);
 }
 
-/* Composer */
-.composer-layout {
-  display: grid;
-  grid-template-columns: minmax(280px, 0.95fr) minmax(320px, 1.05fr);
-  gap: 1.5rem;
-}
-
-.composer-controls,
-.composer-result {
-  padding: 1.4rem;
-}
-
-.control-group {
-  margin-bottom: 1.25rem;
-}
-
-.control-group label {
-  display: block;
-  font-weight: 600;
-  font-size: 0.88rem;
-  margin-bottom: 0.5rem;
-  color: var(--text-muted);
-}
-
-.trigram-picker {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.45rem;
-}
-
-.pick-btn {
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  border-radius: 10px;
-  padding: 0.45rem 0.25rem;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 0.82rem;
-}
-
-.pick-btn.active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.interactive-lines {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 0.45rem;
-}
-
-.line-toggle-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.45rem 0.8rem;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.line-toggle-btn:hover {
-  border-color: var(--gold);
-}
-
-.relation-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
 /* Divination */
 .divine-stage {
   padding: 1.75rem;
@@ -1201,8 +1122,7 @@ body {
   .topbar {
     flex-wrap: wrap;
   }
-  .compass-layout,
-  .composer-layout {
+  .compass-layout {
     grid-template-columns: 1fr;
   }
 }

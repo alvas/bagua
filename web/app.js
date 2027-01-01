@@ -106,7 +106,6 @@
   const state = {
     arrangement: 'xiantian',
     selectedTrigramId: 0,
-    composerBits: [1, 1, 1, 1, 1, 1], // bottom to top
     modalHexIndex: 0,
     divineLines: [],
     yarrowStalks: 49,
@@ -651,116 +650,7 @@
   upperFilter.addEventListener('change', renderHexagramsGrid);
   lowerFilter.addEventListener('change', renderHexagramsGrid);
 
-  // --- 3. Interactive Composer ---
-  const upperPicker = document.getElementById('upperPicker');
-  const lowerPicker = document.getElementById('lowerPicker');
-  const interactiveLines = document.getElementById('interactiveLines');
-  const composerResult = document.getElementById('composerResult');
-
-  function renderComposer() {
-    const lowerBits = state.composerBits.slice(0, 3);
-    const upperBits = state.composerBits.slice(3, 6);
-    const lowerTri = trigrams.find((t) => t.bits.every((b, i) => b === lowerBits[i]));
-    const upperTri = trigrams.find((t) => t.bits.every((b, i) => b === upperBits[i]));
-
-    upperPicker.innerHTML = trigrams
-      .map(
-        (t) => `<button class="pick-btn${t.id === upperTri.id ? ' active' : ''}" data-id="${t.id}"><span>${t.symbol}</span><span>${renderTrigramName(t)}${renderPinyinText(t.nature)}</span></button>`
-      )
-      .join('');
-    lowerPicker.innerHTML = trigrams
-      .map(
-        (t) => `<button class="pick-btn${t.id === lowerTri.id ? ' active' : ''}" data-id="${t.id}"><span>${t.symbol}</span><span>${renderTrigramName(t)}${renderPinyinText(t.nature)}</span></button>`
-      )
-      .join('');
-
-    upperPicker.querySelectorAll('.pick-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        const t = trigramById(Number(b.dataset.id));
-        state.composerBits.splice(3, 3, ...t.bits);
-        renderComposer();
-      });
-    });
-    lowerPicker.querySelectorAll('.pick-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        const t = trigramById(Number(b.dataset.id));
-        state.composerBits.splice(0, 3, ...t.bits);
-        renderComposer();
-      });
-    });
-
-    const yaoNames = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'];
-    interactiveLines.innerHTML = state.composerBits
-      .map(
-        (b, i) => `
-          <button class="line-toggle-btn" data-line="${i}">
-            <span>${renderPinyinText(yaoNames[i])}（${b === 1 ? '阳爻 ⚊' : '阴爻 ⚋'}）</span>
-            <span style="width:70px;">${renderYaoStack([b])}</span>
-          </button>
-        `
-      )
-      .join('');
-
-    interactiveLines.querySelectorAll('.line-toggle-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        const idx = Number(b.dataset.line);
-        state.composerBits[idx] = state.composerBits[idx] === 1 ? 0 : 1;
-        renderComposer();
-      });
-    });
-
-    const hex = findHexagramByBits(state.composerBits);
-    // Relations: 错卦 (flip all), 综卦 (reverse), 互卦 (2,3,4 lower + 3,4,5 upper in 1-indexed = indices 1,2,3 + 2,3,4)
-    const cuo = findHexagramByBits(state.composerBits.map((b) => (b === 1 ? 0 : 1)));
-    const zong = findHexagramByBits([...state.composerBits].reverse());
-    const hu = findHexagramByBits([
-      state.composerBits[1],
-      state.composerBits[2],
-      state.composerBits[3],
-      state.composerBits[2],
-      state.composerBits[3],
-      state.composerBits[4],
-    ]);
-
-    composerResult.innerHTML = `
-      <div class="reading-header">
-        ${renderYaoStack(hex.bits, { large: true })}
-        <div class="reading-title">
-          <div class="hex-num">第 ${hex.number} 卦 · ${hex.symbol}</div>
-          <h2>${renderHexagramName(hex)}（上${renderTrigramName(upperTri)}下${renderTrigramName(lowerTri)}）</h2>
-          <p class="muted">${renderPinyinText(upperTri.nature)}${renderPinyinText(lowerTri.nature)}${renderHexagramName(hex)}</p>
-        </div>
-      </div>
-      <div class="classic-block">
-        <div class="classic-label">卦辞</div>
-        <p class="classic-text">${renderPinyinText(hex.judgment.join(' '))}</p>
-      </div>
-      <div class="classic-block">
-        <div class="classic-label">《大象》曰</div>
-        <p class="classic-text">${renderPinyinText(hex.daxiang)}</p>
-      </div>
-      <div class="classic-block">
-        <div class="classic-label">${renderPinyinText('《彖》曰')}</div>
-        <p class="classic-text">${renderPinyinText(hex.tuan.join(' '))}</p>
-      </div>
-      <div class="relation-chips">
-        <button class="mini-hex-chip" data-jump-bits="${cuo.bits.join(',')}">错卦：${cuo.symbol} ${renderHexagramName(cuo)}</button>
-        <button class="mini-hex-chip" data-jump-bits="${zong.bits.join(',')}">综卦：${zong.symbol} ${renderHexagramName(zong)}</button>
-        <button class="mini-hex-chip" data-jump-bits="${hu.bits.join(',')}">互卦：${hu.symbol} ${renderHexagramName(hu)}</button>
-        <button class="btn primary small" id="openComposedModal">查看完整爻辞与小象 →</button>
-      </div>
-    `;
-
-    composerResult.querySelectorAll('[data-jump-bits]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.composerBits = btn.dataset.jumpBits.split(',').map(Number);
-        renderComposer();
-      });
-    });
-    document.getElementById('openComposedModal').addEventListener('click', () => openHexModal(hex.number - 1));
-  }
-
-  // --- 4. Divination ---
+  // --- 3. Divination ---
   const tossStepBtn = document.getElementById('tossStepBtn');
   const tossAllBtn = document.getElementById('tossAllBtn');
   const resetDivineBtn = document.getElementById('resetDivineBtn');
@@ -1077,7 +967,6 @@
   renderCompass();
   renderTrigramDetail();
   renderHexagramsGrid();
-  renderComposer();
   renderYarrowStage();
   renderDivineResult();
 })();
