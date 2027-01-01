@@ -9,7 +9,7 @@
 <body>
   <header class="topbar">
     <div class="brand" id="brandHome" role="button" tabindex="0">
-      <span class="brand-taiji" aria-hidden="true">☯</span>
+      <span class="brand-taiji" id="brandTaiji" aria-hidden="true"></span>
       <div>
         <h1>八卦 · 周易</h1>
         <p class="subtitle">易经六十四卦权威经传 · 交互罗盘</p>
@@ -24,9 +24,11 @@
     </nav>
 
     <div class="topbar-actions">
-      <button id="themeToggle" class="icon-btn" title="切换宣纸/墨玉主题" aria-label="切换主题">
-        <span id="themeIcon">🌙</span>
-      </button>
+      <div class="segmented palette-controls" role="group" aria-label="配色主题">
+        <button class="seg-btn palette-btn active" data-theme-choice="light" aria-pressed="true">宣纸朱砂</button>
+        <button class="seg-btn palette-btn" data-theme-choice="ink" aria-pressed="false">松烟青铜</button>
+        <button class="seg-btn palette-btn" data-theme-choice="dark" aria-pressed="false">墨玉金漆</button>
+      </div>
     </div>
   </header>
 
@@ -36,9 +38,9 @@
       <div class="view-header">
         <div>
           <h2>八卦交互罗盘</h2>
-          <p class="muted">点击罗盘任意一卦，查看其自然意象、五行属性与所生重卦。支持先天八卦与后天八卦切换。</p>
+          <p class="muted">点击罗盘任意一卦，查看其自然意象、五行属性与所生重卦。太极持续流转，支持先天与后天方位切换。</p>
         </div>
-        <div class="segmented" role="group" aria-label="八卦排布">
+        <div class="segmented arrangement-controls" role="group" aria-label="八卦排布">
           <button class="seg-btn active" data-arrangement="xiantian">先天八卦（伏羲）</button>
           <button class="seg-btn" data-arrangement="houtian">后天八卦（文王）</button>
         </div>
@@ -46,7 +48,15 @@
 
       <div class="compass-layout">
         <div class="compass-stage">
-          <svg id="baguaCompass" viewBox="-220 -220 440 440" class="compass-svg" role="img" aria-label="八卦罗盘"></svg>
+          <div class="compass-halo" aria-hidden="true"></div>
+          <div class="compass-wrap">
+            <svg id="baguaCompass" viewBox="-300 -300 600 600" class="compass-svg" role="img" aria-label="交互式八卦罗盘"></svg>
+          </div>
+          <div class="compass-caption">
+            <span id="compassCaption">伏羲先天方位 · 上南下北左东右西</span>
+            <span class="caption-dot" aria-hidden="true"></span>
+            <span>初爻向心 · 上爻向外</span>
+          </div>
         </div>
 
         <aside id="trigramDetail" class="card trigram-panel"></aside>

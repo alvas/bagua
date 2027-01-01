@@ -15,10 +15,86 @@
     modalHexIndex: 0,
     divineLines: [], // { val: 6|7|8|9, coins: [2|3, 2|3, 2|3] }
   };
+  const isSpinning = true;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
 
   // --- Utilities ---
   function trigramById(id) {
     return trigrams[id];
+  }
+
+  function svgElement(tag, attributes = {}, parent = null) {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, String(value)));
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function polarToCartesian(r, angleDeg) {
+    const rad = (angleDeg * Math.PI) / 180;
+    return [r * Math.sin(rad), -r * Math.cos(rad)];
+  }
+
+  function sectorPath(rIn, rOut, startDeg, endDeg) {
+    const [x1, y1] = polarToCartesian(rOut, startDeg);
+    const [x2, y2] = polarToCartesian(rOut, endDeg);
+    const [x3, y3] = polarToCartesian(rIn, endDeg);
+    const [x4, y4] = polarToCartesian(rIn, startDeg);
+    return `M ${x1} ${y1} A ${rOut} ${rOut} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${rIn} ${rIn} 0 0 0 ${x4} ${y4} Z`;
+  }
+
+  function appendTaijiGeometry(parent, radius) {
+    const half = radius / 2;
+    const eyeRadius = radius * 0.138;
+    svgElement('circle', { cx: 0, cy: 0, r: radius, fill: 'var(--svg-taiji-light)' }, parent);
+    const path = [
+      `M 0 ${-radius}`,
+      `A ${radius} ${radius} 0 0 1 0 ${radius}`,
+      `A ${half} ${half} 0 0 1 0 0`,
+      `A ${half} ${half} 0 0 0 0 ${-radius}`,
+      'Z',
+    ].join(' ');
+    svgElement('path', { d: path, fill: 'var(--svg-taiji-dark)' }, parent);
+    svgElement('circle', { cx: 0, cy: half, r: eyeRadius, fill: 'var(--svg-taiji-light)' }, parent);
+    svgElement('circle', { cx: 0, cy: -half, r: eyeRadius, fill: 'var(--svg-taiji-dark)' }, parent);
+  }
+
+  function createTrigramSVG(id, size = 40, color = 'var(--accent)') {
+    const t = trigramById(id);
+    const svg = svgElement('svg', { viewBox: '0 0 40 32', width: size, height: (size * 32) / 40, 'aria-hidden': 'true' });
+    const ys = [24.5, 16, 7.5];
+    t.bits.forEach((isYang, index) => {
+      const y = ys[index] - 2.3;
+      if (isYang) {
+        svgElement('rect', { x: 2, y, width: 36, height: 4.6, rx: 1.5, fill: color }, svg);
+      } else {
+        svgElement('rect', { x: 2, y, width: 15, height: 4.6, rx: 1.5, fill: color }, svg);
+        svgElement('rect', { x: 23, y, width: 15, height: 4.6, rx: 1.5, fill: color }, svg);
+      }
+    });
+    return svg;
+  }
+
+  function createHexagramSVG(upperId, lowerId, color = 'var(--text)') {
+    const lines = [...trigramById(lowerId).bits, ...trigramById(upperId).bits];
+    const svg = svgElement('svg', { viewBox: '0 0 28 30', width: 20, height: 22, 'aria-hidden': 'true' });
+    lines.forEach((isYang, index) => {
+      const y = 26 - index * 4.7;
+      if (isYang) {
+        svgElement('rect', { x: 1, y, width: 26, height: 2.2, rx: 0.9, fill: color }, svg);
+      } else {
+        svgElement('rect', { x: 1, y, width: 10.6, height: 2.2, rx: 0.9, fill: color }, svg);
+        svgElement('rect', { x: 16.4, y, width: 10.6, height: 2.2, rx: 0.9, fill: color }, svg);
+      }
+    });
+    return svg;
+  }
+
+  function renderBrandTaiji() {
+    const svg = svgElement('svg', { viewBox: '-40 -40 80 80', role: 'img', 'aria-label': '太极' });
+    appendTaijiGeometry(svg, 36.6);
+    svgElement('circle', { cx: 0, cy: 0, r: 36.6, fill: 'none', stroke: 'var(--gold)', 'stroke-width': 2.2 }, svg);
+    document.getElementById('brandTaiji').replaceChildren(svg);
   }
 
   function findHexagramByBits(bits) {
@@ -54,18 +130,19 @@
   }
 
   // --- Theme ---
-  const themeToggle = document.getElementById('themeToggle');
-  const themeIcon = document.getElementById('themeIcon');
+  const themeChoices = document.querySelectorAll('[data-theme-choice]');
   function applyTheme(theme) {
+    if (!['light', 'ink', 'dark'].includes(theme)) theme = 'light';
     document.documentElement.setAttribute('data-theme', theme);
-    themeIcon.textContent = theme === 'dark' ? '☀️' : '🌙';
     localStorage.setItem('bagua-theme', theme);
+    themeChoices.forEach((button) => {
+      const selected = button.dataset.themeChoice === theme;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
   }
   applyTheme(localStorage.getItem('bagua-theme') || 'light');
-  themeToggle.addEventListener('click', () => {
-    const cur = document.documentElement.getAttribute('data-theme');
-    applyTheme(cur === 'dark' ? 'light' : 'dark');
-  });
+  themeChoices.forEach((button) => button.addEventListener('click', () => applyTheme(button.dataset.themeChoice)));
 
   // --- Navigation ---
   const tabs = document.querySelectorAll('.tab');
@@ -80,108 +157,272 @@
   // --- 1. Bagua Compass ---
   const compassSvg = document.getElementById('baguaCompass');
   const trigramDetail = document.getElementById('trigramDetail');
-
-  function polarToCartesian(r, angleDeg) {
-    const rad = ((angleDeg - 90) * Math.PI) / 180;
-    return [r * Math.cos(rad), r * Math.sin(rad)];
-  }
-
-  function sectorPath(rIn, rOut, aStart, aEnd) {
-    const [x1, y1] = polarToCartesian(rOut, aStart);
-    const [x2, y2] = polarToCartesian(rOut, aEnd);
-    const [x3, y3] = polarToCartesian(rIn, aEnd);
-    const [x4, y4] = polarToCartesian(rIn, aStart);
-    return `M ${x1} ${y1} A ${rOut} ${rOut} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${rIn} ${rIn} 0 0 0 ${x4} ${y4} Z`;
-  }
+  const compassDirections = ['正南', '西南', '正西', '西北', '正北', '东北', '正东', '东南'];
+  const elementKeys = { 金: 'metal', 木: 'wood', 水: 'water', 火: 'fire', 土: 'earth' };
 
   function renderCompass() {
     const order = state.arrangement === 'xiantian' ? XIANTIAN_ORDER : HOUTIAN_ORDER;
-    const sectors = order
-      .map((tid, i) => {
-        const t = trigramById(tid);
-        const centerAngle = i * 45;
-        const aStart = centerAngle - 21;
-        const aEnd = centerAngle + 21;
-        const [gx, gy] = polarToCartesian(162, centerAngle);
-        const [nx, ny] = polarToCartesian(116, centerAngle);
-        const activeCls = tid === state.selectedTrigramId ? ' active' : '';
-        return `
-          <g class="sector-group${activeCls}" data-tid="${tid}" tabindex="0" role="button" aria-label="${t.name}卦">
-            <path class="sector-bg" d="${sectorPath(86, 200, aStart, aEnd)}" />
-            <text x="${gx}" y="${gy}" text-anchor="middle" dominant-baseline="central" font-size="30" fill="currentColor">${t.symbol}</text>
-            <text x="${nx}" y="${ny}" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="600" fill="currentColor">${t.name} · ${t.nature}</text>
-          </g>
-        `;
-      })
-      .join('');
+    compassSvg.replaceChildren();
 
-    const taiji = `
-      <g>
-        <circle cx="0" cy="0" r="68" fill="var(--bg-elevated)" stroke="var(--gold)" stroke-width="2" />
-        <text x="0" y="2" text-anchor="middle" dominant-baseline="central" font-size="88" fill="var(--accent)">☯</text>
-      </g>
-    `;
+    const defs = svgElement('defs', {}, compassSvg);
+    const bezelGradient = svgElement('linearGradient', { id: 'bezelGradient', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, defs);
+    svgElement('stop', { offset: '0%', 'stop-color': 'var(--svg-outer-bezel-hi)' }, bezelGradient);
+    svgElement('stop', { offset: '48%', 'stop-color': 'var(--svg-outer-bezel)' }, bezelGradient);
+    svgElement('stop', { offset: '100%', 'stop-color': 'var(--svg-outer-bezel-hi)' }, bezelGradient);
 
-    compassSvg.innerHTML = sectors + taiji;
-    compassSvg.querySelectorAll('.sector-group').forEach((g) => {
+    const faceDepth = svgElement('radialGradient', { id: 'faceDepth', cx: '50%', cy: '50%', r: '50%' }, defs);
+    svgElement('stop', { offset: '0%', 'stop-color': '#000', 'stop-opacity': '0.06' }, faceDepth);
+    svgElement('stop', { offset: '75%', 'stop-color': '#000', 'stop-opacity': '0' }, faceDepth);
+    svgElement('stop', { offset: '100%', 'stop-color': '#000', 'stop-opacity': '0.09' }, faceDepth);
+
+    const taijiSheen = svgElement('radialGradient', { id: 'taijiSheen', cx: '34%', cy: '28%', r: '72%' }, defs);
+    svgElement('stop', { offset: '0%', 'stop-color': '#fff', 'stop-opacity': '0.16' }, taijiSheen);
+    svgElement('stop', { offset: '65%', 'stop-color': '#fff', 'stop-opacity': '0' }, taijiSheen);
+    svgElement('stop', { offset: '100%', 'stop-color': '#000', 'stop-opacity': '0.14' }, taijiSheen);
+
+    svgElement('circle', { cx: 0, cy: 0, r: 294, fill: 'url(#bezelGradient)' }, compassSvg);
+    svgElement('circle', { cx: 0, cy: 0, r: 289, fill: 'var(--svg-degree-bg)' }, compassSvg);
+
+    const ticks = svgElement('g', { 'aria-hidden': 'true' }, compassSvg);
+    for (let degree = 0; degree < 360; degree += 5) {
+      const isBoundary = (degree - 22.5 + 360) % 45 === 0;
+      const isMid = degree % 15 === 0;
+      const isCardinal = degree % 90 === 0;
+      const [outerX, outerY] = polarToCartesian(287.5, degree);
+      const [innerX, innerY] = polarToCartesian(isCardinal ? 273 : isMid ? 276.5 : 281.5, degree);
+      svgElement('line', {
+        x1: outerX.toFixed(2), y1: outerY.toFixed(2),
+        x2: innerX.toFixed(2), y2: innerY.toFixed(2),
+        stroke: isCardinal || isMid ? 'var(--svg-degree-major)' : 'var(--svg-degree-tick)',
+        'stroke-width': isCardinal ? 1.9 : isMid ? 1.15 : 0.7,
+        'stroke-linecap': 'round',
+        opacity: isBoundary ? 0.9 : isMid ? 0.85 : 0.52,
+      }, ticks);
+    }
+    svgElement('circle', { cx: 0, cy: 0, r: 266, fill: 'var(--svg-dir-bg)', stroke: 'url(#bezelGradient)', 'stroke-width': 1.4 }, compassSvg);
+
+    for (let index = 0; index < 8; index += 1) {
+      const boundary = index * 45 - 22.5;
+      const [x1, y1] = polarToCartesian(234, boundary);
+      const [x2, y2] = polarToCartesian(289, boundary);
+      svgElement('line', {
+        x1: x1.toFixed(2), y1: y1.toFixed(2), x2: x2.toFixed(2), y2: y2.toFixed(2),
+        stroke: 'var(--svg-sector-divider)', 'stroke-width': 1, opacity: 0.75,
+      }, compassSvg);
+
+      const angle = index * 45;
+      const [x, y] = polarToCartesian(250, angle);
+      const rotation = angle > 90 && angle < 270 ? angle + 180 : angle;
+      const label = svgElement('text', {
+        x: 0, y: 0,
+        transform: `translate(${x.toFixed(2)}, ${y.toFixed(2)}) rotate(${rotation})`,
+        'text-anchor': 'middle', 'dominant-baseline': 'central',
+        'font-family': 'var(--serif)', 'font-size': index % 2 === 0 ? 14 : 12.2,
+        'font-weight': index % 2 === 0 ? 700 : 500, 'letter-spacing': 2.4,
+        fill: index % 2 === 0 ? 'var(--svg-dir-cardinal)' : 'var(--svg-dir-text)',
+      }, compassSvg);
+      label.textContent = compassDirections[index];
+    }
+
+    for (let index = 0; index < 4; index += 1) {
+      const angle = index * 90;
+      const [x, y] = polarToCartesian(289, angle);
+      const diamond = svgElement('g', { transform: `translate(${x.toFixed(2)}, ${y.toFixed(2)}) rotate(${angle})` }, compassSvg);
+      svgElement('polygon', {
+        points: '0,-4.5 3.6,0 0,4.5 -3.6,0',
+        fill: 'var(--svg-dir-cardinal)', stroke: 'var(--svg-dir-bg)', 'stroke-width': 0.9,
+      }, diamond);
+    }
+
+    svgElement('circle', { cx: 0, cy: 0, r: 234, fill: 'none', stroke: 'url(#bezelGradient)', 'stroke-width': 2 }, compassSvg);
+    svgElement('circle', { cx: 0, cy: 0, r: 229.5, fill: 'none', stroke: 'var(--svg-sector-divider)', 'stroke-width': 0.8 }, compassSvg);
+
+    const wedges = svgElement('g', {}, compassSvg);
+    order.forEach((id, index) => {
+      const t = trigramById(id);
+      const center = index * 45;
+      const start = center - 22.5;
+      const end = center + 22.5;
+      const active = id === state.selectedTrigramId;
+      const wedge = svgElement('g', {
+        class: `trigram-wedge${active ? ' active' : ''}`,
+        tabindex: 0, role: 'button',
+        'aria-label': `${t.name}卦 ${t.nature} 五行${t.element} ${compassDirections[index]}`,
+      }, wedges);
+
+      svgElement('path', {
+        class: 'sector-fill', d: sectorPath(144, 229.5, start, end),
+        fill: active ? 'var(--svg-sector-active)' : index % 2 === 0 ? 'var(--svg-sector-bg)' : 'var(--svg-sector-alt)',
+        stroke: 'var(--svg-sector-divider)', 'stroke-width': 1,
+      }, wedge);
+      svgElement('path', {
+        d: sectorPath(102, 144, start, end),
+        fill: active ? 'var(--svg-sector-active)' : 'var(--svg-name-bg)',
+        stroke: 'var(--svg-sector-divider)', 'stroke-width': 0.85,
+      }, wedge);
+      svgElement('path', {
+        d: sectorPath(76, 102, start, end),
+        fill: active ? 'var(--svg-sector-active)' : 'var(--svg-elem-bg)',
+        stroke: 'var(--svg-sector-divider)', 'stroke-width': 0.75,
+      }, wedge);
+
+      if (active) {
+        svgElement('path', {
+          d: sectorPath(146.5, 227, start + 0.7, end - 0.7),
+          fill: 'none', stroke: 'var(--accent)', 'stroke-width': 1.6, opacity: 0.82,
+        }, wedge);
+        const [x, y] = polarToCartesian(232.5, center);
+        const pointer = svgElement('g', { transform: `translate(${x.toFixed(2)}, ${y.toFixed(2)}) rotate(${center})` }, wedge);
+        svgElement('polygon', {
+          points: '0,6 -5,-3 5,-3', fill: 'var(--accent)',
+          stroke: 'var(--svg-sector-bg)', 'stroke-width': 0.8,
+        }, pointer);
+      }
+
+      const bars = svgElement('g', { transform: `rotate(${center})` }, wedge);
+      [165, 186, 207].forEach((radius, lineIndex) => {
+        const y = -radius - 4.75;
+        const isYang = t.bits[lineIndex] === 1;
+        const fill = active ? 'var(--svg-bar-active)' : 'var(--svg-bar)';
+        if (isYang) {
+          svgElement('rect', { class: 'bar-rect', x: -31, y, width: 62, height: 9.5, rx: 2, fill }, bars);
+        } else {
+          svgElement('rect', { class: 'bar-rect', x: -31, y, width: 25, height: 9.5, rx: 2, fill }, bars);
+          svgElement('rect', { class: 'bar-rect', x: 6, y, width: 25, height: 9.5, rx: 2, fill }, bars);
+        }
+      });
+
+      const [nameX, nameY] = polarToCartesian(123, center);
+      const textRotation = center > 90 && center < 270 ? center + 180 : center;
+      const name = svgElement('text', {
+        x: 0, y: 0,
+        transform: `translate(${nameX.toFixed(2)}, ${nameY.toFixed(2)}) rotate(${textRotation})`,
+        'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': 'var(--serif)',
+      }, wedge);
+      const trigramName = svgElement('tspan', {
+        class: 'name-fill', 'font-size': 19, 'font-weight': 700,
+        fill: active ? 'var(--accent)' : 'var(--svg-name-text)',
+      }, name);
+      trigramName.textContent = t.name;
+      const separator = svgElement('tspan', { 'font-size': 12, fill: 'var(--gold)', dx: 3 }, name);
+      separator.textContent = '·';
+      const nature = svgElement('tspan', {
+        'font-size': 13.5, 'font-weight': 500,
+        fill: active ? 'var(--accent)' : 'var(--svg-name-sub)', dx: 3,
+      }, name);
+      nature.textContent = t.nature;
+
+      const [elementX, elementY] = polarToCartesian(89, center);
+      const elementLabel = svgElement('g', {
+        transform: `translate(${elementX.toFixed(2)}, ${elementY.toFixed(2)}) rotate(${textRotation})`,
+      }, wedge);
+      svgElement('circle', {
+        cx: -10, cy: 0, r: 3.2, fill: `var(--el-${elementKeys[t.element]})`,
+      }, elementLabel);
+      const elementText = svgElement('text', {
+        x: 5, y: 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+        'font-family': 'var(--serif)', 'font-size': 12, 'font-weight': 600,
+        fill: `var(--el-${elementKeys[t.element]})`,
+      }, elementLabel);
+      elementText.textContent = t.element;
+
       const select = () => {
-        state.selectedTrigramId = Number(g.dataset.tid);
+        state.selectedTrigramId = id;
         renderCompass();
         renderTrigramDetail();
       };
-      g.addEventListener('click', select);
-      g.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
+      wedge.addEventListener('click', select);
+      wedge.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
           select();
         }
       });
     });
+
+    svgElement('circle', { cx: 0, cy: 0, r: 144, fill: 'none', stroke: 'url(#bezelGradient)', 'stroke-width': 1.3 }, compassSvg);
+    svgElement('circle', { cx: 0, cy: 0, r: 102, fill: 'none', stroke: 'var(--svg-sector-divider)', 'stroke-width': 1 }, compassSvg);
+    svgElement('circle', { cx: 0, cy: 0, r: 294, fill: 'url(#faceDepth)', 'pointer-events': 'none' }, compassSvg);
+    svgElement('circle', { cx: 0, cy: 0, r: 76, fill: 'url(#bezelGradient)' }, compassSvg);
+
+    for (let index = 0; index < 8; index += 1) {
+      const [x, y] = polarToCartesian(74, index * 45);
+      svgElement('circle', { cx: x.toFixed(2), cy: y.toFixed(2), r: 1.05, fill: 'var(--svg-dir-bg)', opacity: 0.88 }, compassSvg);
+    }
+
+    const taiji = svgElement('g', { class: isSpinning ? 'taiji-spin' : '' }, compassSvg);
+    appendTaijiGeometry(taiji, 71.6);
+    svgElement('circle', { cx: 0, cy: 0, r: 71.6, fill: 'url(#taijiSheen)', 'pointer-events': 'none' }, compassSvg);
+    svgElement('circle', {
+      cx: 0, cy: 0, r: 71.6, fill: 'none',
+      stroke: 'var(--svg-taiji-ring)', 'stroke-width': 1, opacity: 0.9,
+    }, compassSvg);
   }
 
   function renderTrigramDetail() {
     const t = trigramById(state.selectedTrigramId);
     const asUpper = hexagrams.filter((h) => h.upper_trigram === t.id);
     const asLower = hexagrams.filter((h) => h.lower_trigram === t.id);
-
     trigramDetail.innerHTML = `
       <div class="trigram-hero">
-        <div class="trigram-glyph">${t.symbol}</div>
+        <div class="trigram-emblem" id="trigramEmblem"></div>
         <div>
-          <h3 style="margin:0;font-family:var(--serif);font-size:1.5rem;">${t.name}卦（${t.pinyin}）</h3>
+          <h3>${t.name}卦 <span class="trigram-pinyin">(${t.pinyin})</span></h3>
           <p class="muted">自然意象：${t.nature} · 卦德：${t.attribute}</p>
         </div>
       </div>
       <div class="trigram-meta-grid">
-        <div class="meta-pill"><span>五行</span>${t.element}</div>
-        <div class="meta-pill"><span>人伦</span>${t.family}</div>
-        <div class="meta-pill"><span>先天方位</span>${t.direction_xiantian}</div>
-        <div class="meta-pill"><span>后天方位</span>${t.direction_houtian}</div>
+        <div class="meta-pill"><span>五行</span><strong>${t.element}</strong></div>
+        <div class="meta-pill"><span>人伦</span><strong>${t.family}</strong></div>
+        <div class="meta-pill"><span>先天方位</span><strong>${t.direction_xiantian}</strong></div>
+        <div class="meta-pill"><span>后天方位</span><strong>${t.direction_houtian}</strong></div>
       </div>
-      <div>
-        <div style="font-size:0.85rem;font-weight:600;color:var(--text-muted);">以此为上卦（外卦）：</div>
-        <div class="mini-hex-list">
-          ${asUpper.map((h) => `<button class="mini-hex-chip" data-hex="${h.number - 1}">${h.symbol} ${h.name}</button>`).join('')}
-        </div>
-      </div>
-      <div style="margin-top:0.9rem;">
-        <div style="font-size:0.85rem;font-weight:600;color:var(--text-muted);">以此为下卦（内卦）：</div>
-        <div class="mini-hex-list">
-          ${asLower.map((h) => `<button class="mini-hex-chip" data-hex="${h.number - 1}">${h.symbol} ${h.name}</button>`).join('')}
-        </div>
-      </div>
+      <section class="mini-hex-group">
+        <div class="mini-hex-group-title"><span>以此为上卦（外卦）</span><span>8 重卦</span></div>
+        <div id="upperHexagrams" class="mini-hex-list"></div>
+      </section>
+      <section class="mini-hex-group">
+        <div class="mini-hex-group-title"><span>以此为下卦（内卦）</span><span>8 重卦</span></div>
+        <div id="lowerHexagrams" class="mini-hex-list"></div>
+      </section>
     `;
 
-    trigramDetail.querySelectorAll('.mini-hex-chip').forEach((btn) => {
-      btn.addEventListener('click', () => openHexModal(Number(btn.dataset.hex)));
-    });
+    document.getElementById('trigramEmblem').appendChild(createTrigramSVG(t.id, 42));
+    const upperList = document.getElementById('upperHexagrams');
+    const lowerList = document.getElementById('lowerHexagrams');
+
+    function appendHexagramButton(container, h) {
+      const button = document.createElement('button');
+      button.className = 'mini-hex-chip';
+      button.type = 'button';
+      button.setAttribute('aria-label', `第 ${h.number} 卦 ${h.name}`);
+      button.appendChild(createHexagramSVG(h.upper_trigram, h.lower_trigram));
+      const label = document.createElement('span');
+      const name = document.createElement('span');
+      name.className = 'hex-chip-name';
+      name.textContent = h.name_simp;
+      const pair = document.createElement('span');
+      pair.className = 'hex-chip-pair';
+      pair.textContent = `${trigramById(h.upper_trigram).nature}${trigramById(h.lower_trigram).nature}`;
+      label.append(name, pair);
+      button.appendChild(label);
+      button.addEventListener('click', () => openHexModal(h.number - 1));
+      container.appendChild(button);
+    }
+
+    asUpper.forEach((h) => appendHexagramButton(upperList, h));
+    asLower.forEach((h) => appendHexagramButton(lowerList, h));
   }
 
-  document.querySelectorAll('.seg-btn').forEach((btn) => {
+  document.querySelectorAll('.arrangement-controls .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.arrangement-controls .seg-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       state.arrangement = btn.dataset.arrangement;
+      document.getElementById('compassCaption').textContent =
+        state.arrangement === 'xiantian'
+          ? '伏羲先天方位 · 上南下北左东右西'
+          : '文王后天方位 · 离南坎北震东兑西';
       renderCompass();
     });
   });
@@ -582,6 +823,7 @@
   });
 
   // Initial render
+  renderBrandTaiji();
   renderCompass();
   renderTrigramDetail();
   renderHexagramsGrid();
